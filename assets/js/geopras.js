@@ -116,23 +116,73 @@ function doctorCardHtml(d, opts) {
     </div>`;
 }
 
-/* ---------- doctor self-service (login.html / profile.html) ---------- */
+/* ---------- images & files (stored in the database, no Firebase Storage) ----------
+   Firebase Storage needs the paid Blaze plan since Feb 2026, so every upload is
+   shrunk in the browser and saved directly in the Realtime Database instead. */
 
-function fileExt(file) {
-  const m = /\.([a-z0-9]+)$/i.exec(file.name || '');
-  return m ? m[1].toLowerCase() : 'jpg';
-}
+const IMG = {
+  doctorPhoto: { maxSide: 600,  quality: 0.85 },   // cards are ~350px wide
+  content:     { maxSide: 1600, quality: 0.82 },   // news / events / articles
+  certificate: { maxSide: 2000, quality: 0.85 }    // must stay readable
+};
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
 
-function uploadFile(path, file, onProgress) {
+function readAsDataURL(file) {
   return new Promise((resolve, reject) => {
-    const ref = storage.ref(path);
-    const task = ref.put(file, { contentType: file.type || undefined });
-    task.on('state_changed',
-      s => { if (onProgress && s.totalBytes) onProgress(s.bytesTransferred / s.totalBytes); },
-      reject,
-      () => ref.getDownloadURL().then(url => resolve({ url, path }), reject));
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
   });
 }
+
+// Downscales any image to a JPEG data URL (white background for transparent PNGs)
+async function compressImage(file, opts) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('სურათი ვერ წაიკითხა (' + file.name + '). გამოიყენეთ JPG ან PNG.'));
+      i.src = url;
+    });
+    const scale = Math.min(1, opts.maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', opts.quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Certificate: images are downscaled, PDFs kept as-is (max 4MB)
+async function certificateToDataURL(file) {
+  if ((file.type || '').startsWith('image/')) return compressImage(file, IMG.certificate);
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    if (file.size > MAX_PDF_BYTES) throw new Error('PDF ფაილი 4MB-ზე დიდია: ' + file.name);
+    return readAsDataURL(file);
+  }
+  throw new Error('ფაილის ფორმატი არ არის მხარდაჭერილი: ' + file.name);
+}
+
+// Opens a stored data URL (e.g. a PDF) in a new tab
+function openDataURL(dataURL, win) {
+  const [head, b64] = dataURL.split(',');
+  const type = (head.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  if (win) win.location = url; else window.open(url, '_blank');
+}
+
+/* ---------- doctor self-service (login.html / profile.html) ---------- */
 
 /**
  * Creates or updates the doctor's own profile.
@@ -152,18 +202,18 @@ async function saveOwnDoctorProfile(user, fields, photoFile, certFiles, onProgre
   };
 
   if (photoFile) {
-    if (onProgress) onProgress('ფოტო იტვირთება...');
-    const up = await uploadFile(`doctors/${uid}/photo_${Date.now()}.${fileExt(photoFile)}`, photoFile);
-    data.photoURL = up.url;
-    data.photoPath = up.path;
+    if (onProgress) onProgress('ფოტო მუშავდება...');
+    data.photoURL = await compressImage(photoFile, IMG.doctorPhoto);
+    if (!isNew) data.photoPath = null;
   }
 
   const newCerts = [];
   for (const f of (certFiles || [])) {
     if (onProgress) onProgress('სერტიფიკატი იტვირთება: ' + f.name);
-    const safeName = f.name.replace(/[^\w.\-]+/g, '_');
-    const up = await uploadFile(`applications/${uid}/${Date.now()}_${safeName}`, f);
-    newCerts.push({ name: f.name, path: up.path });
+    const fileData = await certificateToDataURL(f);
+    const fileRef = db.ref('doctorFiles/' + uid).push();
+    await fileRef.set({ name: f.name.slice(0, 200), data: fileData });
+    newCerts.push({ name: f.name, fileKey: fileRef.key });
   }
 
   if (onProgress) onProgress('მონაცემები ინახება...');
