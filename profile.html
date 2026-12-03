@@ -81,7 +81,7 @@
               <img id="photo-preview" class="photo" alt="">
               <label for="photo" style="margin-top:12px">ფოტოს შეცვლა <span class="req" id="photo-req" style="display:none">*</span></label>
               <input type="file" id="photo" accept="image/*">
-              <div class="small">მაქს. 5MB</div>
+              <div class="small">ავტომატურად დაპატარავდება</div>
             </div>
             <div>
               <label for="name">სახელი და გვარი <span class="req">*</span></label>
@@ -95,7 +95,7 @@
 
               <label for="cert">სერტიფიკატის დამატება <span class="req" id="cert-req" style="display:none">*</span></label>
               <input type="file" id="cert" accept=".pdf,image/*" multiple>
-              <div class="small">ხედავს მხოლოდ ადმინისტრაცია</div>
+              <div class="small">PDF (მაქს. 4MB) ან ფოტო — ხედავს მხოლოდ ადმინისტრაცია</div>
               <ul class="certs" id="cert-list"></ul>
             </div>
           </div>
@@ -109,7 +109,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
   <script src="assets/js/geopras.js"></script>
   <script>
     let currentUser = null;
@@ -188,8 +187,8 @@
       if (!fields.name || !fields.phone || !fields.specialty) return showMsg('შეავსეთ ყველა სავალდებულო (*) ველი.');
       if (!doctor && !photo) return showMsg('გთხოვთ ატვირთოთ ფოტო.');
       if (!hasCerts && !certs.length) return showMsg('გთხოვთ ატვირთოთ სერტიფიკატი.');
-      if (photo && photo.size > 5 * 1024 * 1024) return showMsg('ფოტო 5MB-ზე დიდია.');
-      if (certs.some(f => f.size > 10 * 1024 * 1024)) return showMsg('სერტიფიკატის ფაილი 10MB-ზე დიდია.');
+      const bigPdf = certs.find(f => !(f.type || '').startsWith('image/') && f.size > MAX_PDF_BYTES);
+      if (bigPdf) return showMsg('PDF ფაილი 4MB-ზე დიდია: ' + bigPdf.name);
 
       const btn = document.getElementById('save-btn');
       btn.disabled = true;
