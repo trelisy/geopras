@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "news": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email === 'tengo_chikvaidze@yahoo.com')"
+    },
+    "events": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email === 'tengo_chikvaidze@yahoo.com')"
+    },
+    "articles": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email === 'tengo_chikvaidze@yahoo.com')"
+    },
+
+    "doctors": {
+      ".indexOn": ["status"],
+      ".read": "(auth != null && (auth.token.email === 'tengo_chikvaidze@yahoo.com')) || (query.orderByChild === 'status' && query.equalTo === 'approved')",
+      "$id": {
+        ".read": "auth != null && auth.uid === $id",
+        ".write": "auth != null && ((auth.token.email === 'tengo_chikvaidze@yahoo.com') || (auth.uid === $id && newData.exists()))",
+        ".validate": "newData.hasChildren(['name', 'status'])",
+        "name":       { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "phone":      { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "clinic":     { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "specialty":  { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "photoURL":   { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "photoPath":  { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "status":     { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || (!data.exists() && newData.val() === 'pending') || newData.val() === data.val()" },
+        "source":     { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === 'self'" },
+        "createdAt":  { ".validate": "newData.isNumber()" },
+        "order":      { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === data.val()" },
+        "approvedAt": { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === data.val()" },
+        "reviewNote": { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === data.val()" },
+        "$other":     { ".validate": false }
+      }
+    },
+
+    "doctorPrivate": {
+      ".read": "auth != null && (auth.token.email === 'tengo_chikvaidze@yahoo.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || (auth.token.email === 'tengo_chikvaidze@yahoo.com'))"
+      }
+    }
+  }
+}

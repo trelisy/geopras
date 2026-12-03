@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ჩემი პროფილი - GeoPRAS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: 'Manrope', sans-serif; color: #2d3748;
+      background: linear-gradient(160deg, #eaf6fb 0%, #f4f7f6 60%); padding: 30px 16px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+    .top img { height: 50px; border-radius: 6px; }
+    .top-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 10px 18px; border-radius: 10px; border: 2px solid #009fd9; color: #009fd9; background: #fff;
+      font: 600 14px 'Manrope', sans-serif; cursor: pointer; text-decoration: none;
+    }
+    .pill.solid { background: #009fd9; color: #fff; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.08); padding: 28px 32px; margin-bottom: 20px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .muted { color: #718096; font-size: 14px; }
+    .status { margin-top: 18px; padding: 14px 16px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
+    .status.pending { background: #fffaf0; border: 1px solid #fbd38d; color: #975a16; }
+    .status.approved { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+    .status.rejected { background: #fff5f5; border: 1px solid #feb2b2; color: #9b2c2c; }
+    .status.none { background: #ebf8ff; border: 1px solid #90cdf4; color: #2c5282; }
+    .grid { display: grid; grid-template-columns: 180px 1fr; gap: 24px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    .photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #e8eef3; }
+    label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; color: #4a5568; }
+    label:first-child { margin-top: 0; }
+    .req { color: #e53e3e; }
+    input[type=text], input[type=tel] {
+      width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font: 15px 'Manrope', sans-serif;
+    }
+    input:focus { outline: none; border-color: #009fd9; }
+    input[type=file] { width: 100%; font-size: 14px; padding: 10px; border: 2px dashed #cbd5e0; border-radius: 8px; background: #f7fafc; }
+    .small { font-size: 12px; color: #a0aec0; margin-top: 4px; }
+    .btn {
+      margin-top: 22px; padding: 14px 28px; border: none; border-radius: 10px; cursor: pointer; width: 100%;
+      background: linear-gradient(135deg, #009fd9 0%, #007ab8 100%); color: #fff; font: 700 16px 'Manrope', sans-serif;
+    }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .msg { display: none; padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-top: 16px; }
+    .msg.error { display: block; background: #fff5f5; color: #c53030; }
+    .msg.ok { display: block; background: #f0fff4; color: #276749; }
+    .certs { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: #4a5568; }
+    #loading { text-align: center; padding: 60px; color: #718096; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="index.html"><img src="assets/logoGeopras.jpg" alt="GeoPRAS"></a>
+      <div class="top-links">
+        <a href="console.html" class="pill solid" id="console-link" style="display:none">ადმინ კონსოლი</a>
+        <a href="doctors.html" class="pill">ქირურგების გვერდი</a>
+        <button class="pill" onclick="logout()">გასვლა</button>
+      </div>
+    </div>
+
+    <div id="loading">იტვირთება...</div>
+
+    <div id="content" style="display:none">
+      <div class="card">
+        <h1 id="hello">ჩემი პროფილი</h1>
+        <div class="muted" id="user-email"></div>
+        <div class="status" id="status-box"></div>
+      </div>
+
+      <div class="card">
+        <form id="profile-form" novalidate>
+          <div class="grid">
+            <div>
+              <img id="photo-preview" class="photo" alt="">
+              <label for="photo" style="margin-top:12px">ფოტოს შეცვლა <span class="req" id="photo-req" style="display:none">*</span></label>
+              <input type="file" id="photo" accept="image/*">
+              <div class="small">მაქს. 5MB</div>
+            </div>
+            <div>
+              <label for="name">სახელი და გვარი <span class="req">*</span></label>
+              <input type="text" id="name" maxlength="100" required>
+              <label for="phone">ტელეფონი <span class="req">*</span></label>
+              <input type="tel" id="phone" required>
+              <label for="specialty">სპეციალობა <span class="req">*</span></label>
+              <input type="text" id="specialty" required>
+              <label for="clinic">კლინიკა</label>
+              <input type="text" id="clinic">
+
+              <label for="cert">სერტიფიკატის დამატება <span class="req" id="cert-req" style="display:none">*</span></label>
+              <input type="file" id="cert" accept=".pdf,image/*" multiple>
+              <div class="small">ხედავს მხოლოდ ადმინისტრაცია</div>
+              <ul class="certs" id="cert-list"></ul>
+            </div>
+          </div>
+          <button class="btn" type="submit" id="save-btn">შენახვა</button>
+          <div class="msg" id="msg"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <script src="assets/js/geopras.js"></script>
+  <script>
+    let currentUser = null;
+    let doctor = null;
+
+    const STATUS_TEXT = {
+      pending: '⏳ თქვენი განაცხადი განხილვის პროცესშია. დამტკიცების შემდეგ პროფილი გამოჩნდება საიტზე.',
+      approved: '✅ თქვენი პროფილი დამტკიცებულია და ჩანს საიტზე, ქირურგების გვერდზე.',
+      rejected: '❌ განაცხადი არ დამტკიცდა.',
+      none: 'ℹ️ განაცხადი ჯერ არ არის შევსებული. შეავსეთ ქვემოთ მოცემული ფორმა და დააჭირეთ „განაცხადის გაგზავნას“.'
+    };
+
+    auth.onAuthStateChanged(async user => {
+      if (!user) { location.href = 'login.html'; return; }
+      currentUser = user;
+      document.getElementById('user-email').textContent = user.email;
+      if (await checkIsAdmin(user)) document.getElementById('console-link').style.display = '';
+      await loadProfile();
+    });
+
+    async function loadProfile() {
+      const uid = currentUser.uid;
+      const [docSnap, privSnap] = await Promise.all([
+        db.ref('doctors/' + uid).once('value'),
+        db.ref('doctorPrivate/' + uid).once('value')
+      ]);
+      doctor = docSnap.val();
+      const priv = privSnap.val() || {};
+
+      const status = doctor ? doctor.status : 'none';
+      const box = document.getElementById('status-box');
+      box.className = 'status ' + status;
+      box.textContent = STATUS_TEXT[status] || status;
+      if (status === 'rejected' && doctor.reviewNote) box.textContent += ' მიზეზი: ' + doctor.reviewNote;
+
+      const d = doctor || {};
+      document.getElementById('hello').textContent = d.name ? d.name : 'ჩემი პროფილი';
+      document.getElementById('name').value = d.name || '';
+      document.getElementById('phone').value = d.phone || '';
+      document.getElementById('specialty').value = d.specialty || '';
+      document.getElementById('clinic').value = d.clinic || '';
+      document.getElementById('photo-preview').src = d.photoURL || DOCTOR_PLACEHOLDER;
+
+      const certs = priv.certificates || [];
+      document.getElementById('cert-list').innerHTML = certs.map(c => '<li>📎 ' + escapeHtml(c.name) + '</li>').join('');
+
+      // A brand-new application needs a photo and a certificate
+      const isNew = !doctor;
+      document.getElementById('photo-req').style.display = isNew ? '' : 'none';
+      document.getElementById('cert-req').style.display = (isNew || !certs.length) ? '' : 'none';
+      document.getElementById('save-btn').textContent = isNew ? 'განაცხადის გაგზავნა' : 'შენახვა';
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('content').style.display = '';
+    }
+
+    document.getElementById('photo').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (f) document.getElementById('photo-preview').src = URL.createObjectURL(f);
+    });
+
+    function showMsg(text, type) {
+      const el = document.getElementById('msg');
+      el.className = 'msg ' + (type || 'error');
+      el.textContent = text;
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = id => document.getElementById(id).value.trim();
+      const fields = { name: v('name'), phone: v('phone'), specialty: v('specialty'), clinic: v('clinic') };
+      const photo = document.getElementById('photo').files[0];
+      const certs = Array.from(document.getElementById('cert').files);
+      const hasCerts = document.getElementById('cert-list').children.length > 0;
+
+      if (!fields.name || !fields.phone || !fields.specialty) return showMsg('შეავსეთ ყველა სავალდებულო (*) ველი.');
+      if (!doctor && !photo) return showMsg('გთხოვთ ატვირთოთ ფოტო.');
+      if (!hasCerts && !certs.length) return showMsg('გთხოვთ ატვირთოთ სერტიფიკატი.');
+      if (photo && photo.size > 5 * 1024 * 1024) return showMsg('ფოტო 5MB-ზე დიდია.');
+      if (certs.some(f => f.size > 10 * 1024 * 1024)) return showMsg('სერტიფიკატის ფაილი 10MB-ზე დიდია.');
+
+      const btn = document.getElementById('save-btn');
+      btn.disabled = true;
+      try {
+        const { isNew } = await saveOwnDoctorProfile(currentUser, fields, photo, certs, t => btn.textContent = t);
+        document.getElementById('photo').value = '';
+        document.getElementById('cert').value = '';
+        await loadProfile();
+        showMsg(isNew ? 'განაცხადი გაიგზავნა ადმინისტრაციასთან.' : 'ცვლილებები შენახულია.', 'ok');
+      } catch (err) {
+        console.error(err);
+        showMsg('შენახვა ვერ მოხერხდა: ' + (err.message || err));
+      }
+      btn.disabled = false;
+      if (doctor) btn.textContent = 'შენახვა';
+    });
+
+    function logout() {
+      auth.signOut().then(() => location.href = 'index.html');
+    }
+  </script>
+</body>
+</html>

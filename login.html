@@ -1,220 +1,258 @@
-	<!DOCTYPE html>
-	<html lang="en">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>Login + Firebase Database</title>
-		<link rel="preconnect" href="https://fonts.gstatic.com">
-		<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
-		<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&display=swap" rel="stylesheet">
-		<link rel="stylesheet" href="index.css">
-		
-		<style>
-			body {
-				background: #f4f7f6;
-				display: flex;
-				justify-content: center;
-				align-items: center;
-				height: 100vh;
-				margin: 0;
-				font-family: 'Montserrat', sans-serif;
-			}
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>შესვლა / რეგისტრაცია - GeoPRAS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: 'Manrope', 'BPG Banner Caps', sans-serif;
+      background: linear-gradient(160deg, #eaf6fb 0%, #f4f7f6 60%);
+      display: flex; flex-direction: column; align-items: center; padding: 40px 16px;
+      color: #2d3748;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; text-decoration: none; color: inherit; }
+    .brand img { height: 56px; border-radius: 6px; }
+    .card {
+      background: #fff; width: 100%; max-width: 460px; border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.08); overflow: hidden;
+    }
+    .tabs { display: flex; border-bottom: 1px solid #e2e8f0; }
+    .tabs button {
+      flex: 1; padding: 16px; background: none; border: none; cursor: pointer;
+      font: 600 15px 'Manrope', sans-serif; color: #718096; border-bottom: 3px solid transparent;
+    }
+    .tabs button.active { color: #009fd9; border-bottom-color: #009fd9; }
+    .panel { display: none; padding: 28px 32px 32px; }
+    .panel.active { display: block; }
+    h2 { margin: 0 0 6px; font-size: 22px; }
+    .hint { margin: 0 0 20px; color: #718096; font-size: 14px; line-height: 1.5; }
+    label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; color: #4a5568; }
+    label .req { color: #e53e3e; }
+    input[type=text], input[type=email], input[type=password], input[type=tel] {
+      width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 8px;
+      font: 15px 'Manrope', sans-serif; transition: border-color .2s;
+    }
+    input:focus { outline: none; border-color: #009fd9; }
+    input[type=file] { width: 100%; font-size: 14px; padding: 10px; border: 2px dashed #cbd5e0; border-radius: 8px; background: #f7fafc; }
+    .small { font-size: 12px; color: #a0aec0; margin-top: 4px; }
+    .btn {
+      width: 100%; margin-top: 22px; padding: 14px; border: none; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(135deg, #009fd9 0%, #007ab8 100%); color: #fff;
+      font: 700 16px 'Manrope', sans-serif; transition: transform .2s, box-shadow .2s;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,159,217,.3); }
+    .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+    .link { color: #009fd9; cursor: pointer; text-decoration: none; font-size: 14px; background: none; border: none; padding: 0; font-family: inherit; }
+    .link:hover { text-decoration: underline; }
+    .row-right { text-align: right; margin-top: 10px; }
+    .msg { display: none; padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+    .msg.error { display: block; background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
+    .msg.ok { display: block; background: #f0fff4; color: #276749; border: 1px solid #c6f6d5; }
+    .back { margin-top: 20px; font-size: 14px; }
+    .back a { color: #718096; text-decoration: none; }
+  </style>
+</head>
+<body>
 
-			#content_container {
-				display: flex;
-				justify-content: space-around;
-				align-items: center;
-				width: 100%;
-				max-width: 900px;
-				padding: 20px;
-			}
+  <a class="brand" href="index.html"><img src="assets/logoGeopras.jpg" alt="GeoPRAS"></a>
 
-			.form-container {
-				background-color: #fff;
-				padding: 40px 60px;
-				box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-				border-radius: 8px;
-				width: 100%;
-				max-width: 380px;
-				text-align: center;
-			}
+  <div class="card">
+    <div class="tabs">
+      <button id="tab-login" class="active" onclick="showPanel('login')">შესვლა</button>
+      <button id="tab-register" onclick="showPanel('register')">ქირურგის რეგისტრაცია</button>
+    </div>
 
-			h2 {
-				font-weight: 700;
-				color: #333;
-				margin-bottom: 20px;
-			}
+    <!-- LOGIN -->
+    <div class="panel active" id="panel-login">
+      <h2>ავტორიზაცია</h2>
+      <p class="hint">ქირურგებისა და ადმინისტრატორებისთვის.</p>
+      <div id="login-msg" class="msg"></div>
+      <form id="login-form" novalidate>
+        <label for="login-email">ელ-ფოსტა</label>
+        <input type="email" id="login-email" autocomplete="email" required>
+        <label for="login-password">პაროლი</label>
+        <input type="password" id="login-password" autocomplete="current-password" required>
+        <div class="row-right"><button type="button" class="link" onclick="resetPassword()">დაგავიწყდათ პაროლი?</button></div>
+        <button class="btn" type="submit" id="login-btn">შესვლა</button>
+      </form>
+    </div>
 
-			input {
-				width: 100%;
-				padding: 12px;
-				margin: 12px 0;
-				border: 1px solid #ccc;
-				border-radius: 6px;
-				font-size: 14px;
-				box-sizing: border-box;
-				transition: border-color 0.3s;
-			}
+    <!-- REGISTER -->
+    <div class="panel" id="panel-register">
+      <h2>ქირურგის რეგისტრაცია</h2>
+      <p class="hint">განაცხადს განიხილავს GeoPRAS-ის ადმინისტრაცია. დამტკიცების შემდეგ თქვენი პროფილი გამოჩნდება საიტზე, ქირურგების გვერდზე.</p>
+      <div id="reg-msg" class="msg"></div>
+      <form id="register-form" novalidate>
+        <label for="reg-name">სახელი და გვარი <span class="req">*</span></label>
+        <input type="text" id="reg-name" maxlength="100" required>
 
-			input:focus {
-				border-color: #009fd9;
-				outline: none;
-			}
+        <label for="reg-email">ელ-ფოსტა <span class="req">*</span></label>
+        <input type="email" id="reg-email" autocomplete="email" required>
 
-			button {
-				width: 100%;
-				padding: 12px;
-				margin: 20px 0;
-				background-color: #009fd9;
-				color: white;
-				font-weight: bold;
-				border: none;
-				border-radius: 6px;
-				font-size: 16px;
-				cursor: pointer;
-				transition: background-color 0.3s;
-			}
+        <label for="reg-password">პაროლი <span class="req">*</span></label>
+        <input type="password" id="reg-password" autocomplete="new-password" minlength="6" required>
+        <div class="small">მინიმუმ 6 სიმბოლო</div>
 
-			button:hover {
-				background-color: #007bb5;
-			}
+        <label for="reg-phone">ტელეფონი <span class="req">*</span></label>
+        <input type="tel" id="reg-phone" placeholder="+995 5XX XX XX XX" required>
 
-			button:active {
-				background-color: #005f8c;
-			}
+        <label for="reg-specialty">სპეციალობა <span class="req">*</span></label>
+        <input type="text" id="reg-specialty" placeholder="მაგ: პლასტიკური ქირურგი" required>
 
-			footer {
-				color: #333;
-				font-size: 14px;
-				text-align: center;
-				position: absolute;
-				bottom: 10px;
-				width: 100%;
-			}
+        <label for="reg-clinic">კლინიკა</label>
+        <input type="text" id="reg-clinic" placeholder="სამუშაო ადგილი">
 
-			footer a {
-				color: #009fd9;
-				text-decoration: none;
-			}
+        <label for="reg-photo">პროფილის ფოტო <span class="req">*</span></label>
+        <input type="file" id="reg-photo" accept="image/*" required>
+        <div class="small">JPG / PNG, მაქს. 5MB — გამოჩნდება საიტზე</div>
 
-			footer a:hover {
-				text-decoration: underline;
-			}
-		</style>
-	</head>
-	<body>
+        <label for="reg-cert">სახელმწიფო სერტიფიკატი <span class="req">*</span></label>
+        <input type="file" id="reg-cert" accept=".pdf,image/*" multiple required>
+        <div class="small">PDF / JPG / PNG, მაქს. 10MB — ხედავს მხოლოდ ადმინისტრაცია</div>
 
-	<div id="content_container">
-		<!-- Login Form -->
-		<div class="form-container" id="login-form">
-			<h2>ავტორიზაცია</h2>
-			<input type="email" id="login-email" placeholder="ელ-ფოსტა" required>
-			<input type="password" id="login-password" placeholder="პაროლი" required>
-			<button onclick="login()">შესვლა</button>
-			<p>არ გაქვთ ანგარიში? <a href="javascript:void(0)" onclick="toggleForms()">შექმენი</a></p>
-		</div>
+        <button class="btn" type="submit" id="reg-btn">განაცხადის გაგზავნა</button>
+      </form>
+    </div>
+  </div>
 
-		<!-- Register Form -->
-		<div class="form-container" id="register-form" style="display:none;">
-			<h2>ანგარიშის შექმნა</h2>
-			<input type="text" id="full-name" placeholder="სახელი" required>
-			<input type="email" id="register-email" placeholder="ელ-ფოსტა" required>
-			<input type="password" id="register-password" placeholder="პაროლი" required>
-			<button onclick="register()">დადასტურება</button>
-			<p>არსებული ანგარიშით<a href="javascript:void(0)" onclick="toggleForms()"> შესვლა</a></p>
-		</div>
-	</div>
+  <div class="back"><a href="index.html">← მთავარ გვერდზე დაბრუნება</a></div>
 
-	<footer>
-	
-	</footer>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <script src="assets/js/geopras.js"></script>
+  <script>
+    let registering = false;
 
-	<!-- Firebase Scripts -->
-	<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
-	<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-auth.js"></script>
-	<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    function showPanel(name) {
+      ['login', 'register'].forEach(p => {
+        document.getElementById('panel-' + p).classList.toggle('active', p === name);
+        document.getElementById('tab-' + p).classList.toggle('active', p === name);
+      });
+    }
+    if (location.hash === '#register') showPanel('register');
 
-	<script>
-		var firebaseConfig = {
-			apiKey: "AIzaSyBpfkkOznjSvyyaEWNsG00huwlA8ObY6j8",
-        authDomain: "chat-80d74.firebaseapp.com",
-        databaseURL: "https://chat-80d74-default-rtdb.firebaseio.com",
-        projectId: "chat-80d74",
-        storageBucket: "chat-80d74.appspot.com",
-        messagingSenderId: "1085559718603",
-        appId: "1:1085559718603:web:c7a9a7f26b1535d080514e"
-		};
-		firebase.initializeApp(firebaseConfig);
-		const auth = firebase.auth();
-		const database = firebase.database();
+    function showMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.className = 'msg ' + (type || 'error');
+      el.textContent = text;
+    }
 
-		function toggleForms() {
-			const loginForm = document.getElementById('login-form');
-			const registerForm = document.getElementById('register-form');
-			loginForm.style.display = loginForm.style.display === 'none' ? 'block' : 'none';
-			registerForm.style.display = registerForm.style.display === 'none' ? 'block' : 'none';
-		}
+    function friendlyError(err) {
+      const map = {
+        'auth/invalid-email': 'ელ-ფოსტის ფორმატი არასწორია.',
+        'auth/user-not-found': 'ელ-ფოსტა ან პაროლი არასწორია.',
+        'auth/wrong-password': 'ელ-ფოსტა ან პაროლი არასწორია.',
+        'auth/invalid-credential': 'ელ-ფოსტა ან პაროლი არასწორია.',
+        'auth/invalid-login-credentials': 'ელ-ფოსტა ან პაროლი არასწორია.',
+        'auth/email-already-in-use': 'ეს ელ-ფოსტა უკვე რეგისტრირებულია. სცადეთ შესვლა.',
+        'auth/weak-password': 'პაროლი უნდა იყოს მინიმუმ 6 სიმბოლო.',
+        'auth/too-many-requests': 'ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.',
+        'storage/unauthorized': 'ფაილის ატვირთვა ვერ მოხერხდა (ზომა ან ფორმატი).',
+        'PERMISSION_DENIED': 'წვდომა აკრძალულია.'
+      };
+      return map[err && err.code] || (err && err.message) || 'დაფიქსირდა შეცდომა.';
+    }
 
-		function register() {
-			const fullName = document.getElementById('full-name').value;
-			const email = document.getElementById('register-email').value;
-			const password = document.getElementById('register-password').value;
+    async function routeUser(user) {
+      const state = await getAdminState(user);
+      if (state === 'admin') { location.href = 'console.html'; return; }
+      if (state === 'unverified') {
+        // Admin account: no approval needed, but the inbox must be confirmed once
+        try { await user.sendEmailVerification(); } catch (e) {}
+        await auth.signOut();
+        showPanel('login');
+        showMsg('login-msg', 'ადმინისტრატორის ანგარიშის დასადასტურებლად ბმული გაიგზავნა ' + user.email + '-ზე (შეამოწმეთ Spam-იც). დააჭირეთ ბმულს და შემდეგ ხელახლა შედით.', 'ok');
+        document.getElementById('login-btn').disabled = false;
+        return;
+      }
+      location.href = 'profile.html';
+    }
 
-			if (validateEmail(email) && validatePassword(password)) {
-				auth.createUserWithEmailAndPassword(email, password)
-					.then(() => {
-						const user = auth.currentUser;
-						const userData = {
-							email: email,
-							full_name: fullName,
-							last_login: Date.now()
-						};
-						database.ref('users/' + user.uid).set(userData);
-						alert('User Created!');
-						toggleForms(); // Switch to login form
-					})
-					.catch((error) => {
-						alert(error.message);
-					});
-			} else {
-				alert('Please enter a valid email and password.');
-			}
-		}
+    // Already signed in → go straight in (but not while registration is uploading)
+    auth.onAuthStateChanged(user => { if (user && !registering) routeUser(user); });
 
-		function login() {
-			const email = document.getElementById('login-email').value;
-			const password = document.getElementById('login-password').value;
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!email || !password) return showMsg('login-msg', 'შეიყვანეთ ელ-ფოსტა და პაროლი.');
+      btn.disabled = true;
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        // onAuthStateChanged redirects
+      } catch (err) {
+        showMsg('login-msg', friendlyError(err));
+        btn.disabled = false;
+      }
+    });
 
-			if (validateEmail(email) && validatePassword(password)) {
-				auth.signInWithEmailAndPassword(email, password)
-					.then(() => {
-						const user = auth.currentUser;
-						database.ref('users/' + user.uid).update({ last_login: Date.now() });
-						
-						window.location.href = 'console.html';
-					})
-					.catch((error) => {
-						alert(error.message);
-					});
-			} else {
-				alert('Please enter a valid email and password.');
-			}
-		}
+    async function resetPassword() {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) return showMsg('login-msg', 'ჯერ ჩაწერეთ ელ-ფოსტა ზემოთ.');
+      try {
+        await auth.sendPasswordResetEmail(email);
+        showMsg('login-msg', 'პაროლის აღდგენის ბმული გაიგზავნა ' + email + '-ზე.', 'ok');
+      } catch (err) { showMsg('login-msg', friendlyError(err)); }
+    }
 
-		function validateEmail(email) {
-			const expression = /^[^@]+@\w+(\.\w+)+\w$/;
-			return expression.test(email);
-		}
+    document.getElementById('register-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('reg-btn');
+      const v = id => document.getElementById(id).value.trim();
+      const fields = { name: v('reg-name'), phone: v('reg-phone'), specialty: v('reg-specialty'), clinic: v('reg-clinic') };
+      const email = v('reg-email');
+      const password = document.getElementById('reg-password').value;
+      const photo = document.getElementById('reg-photo').files[0];
+      const certs = Array.from(document.getElementById('reg-cert').files);
 
-		function validatePassword(password) {
-			return password.length >= 6;
-		}
+      if (!fields.name || !email || !password || !fields.phone || !fields.specialty)
+        return showMsg('reg-msg', 'გთხოვთ შეავსოთ ყველა სავალდებულო (*) ველი.');
+      if (password.length < 6) return showMsg('reg-msg', 'პაროლი უნდა იყოს მინიმუმ 6 სიმბოლო.');
+      const adminSignup = ADMIN_EMAILS.includes(email.toLowerCase());
+      if (!photo && !adminSignup) return showMsg('reg-msg', 'გთხოვთ ატვირთოთ ფოტო.');
+      if (photo && photo.size > 5 * 1024 * 1024) return showMsg('reg-msg', 'ფოტო 5MB-ზე დიდია.');
+      if (!certs.length && !adminSignup) return showMsg('reg-msg', 'გთხოვთ ატვირთოთ სერტიფიკატი.');
+      if (certs.some(f => f.size > 10 * 1024 * 1024)) return showMsg('reg-msg', 'სერტიფიკატის ფაილი 10MB-ზე დიდია.');
 
-
-
-
-		
-	</script>
-
-	</body>
-	</html>
+      btn.disabled = true;
+      registering = true;
+      try {
+        btn.textContent = 'ანგარიში იქმნება...';
+        if (ADMIN_EMAILS.includes(email.toLowerCase())) {
+          // The admin doesn't apply as a surgeon — just create the account
+          const cred = await auth.createUserWithEmailAndPassword(email, password);
+          await routeUser(cred.user);   // sends the verification e-mail
+          registering = false;
+          btn.disabled = false;
+          btn.textContent = 'განაცხადის გაგზავნა';
+          return;
+        }
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        await saveOwnDoctorProfile(cred.user, fields, photo, certs, t => btn.textContent = t);
+        showMsg('reg-msg', 'განაცხადი გაიგზავნა! ადმინისტრაცია განიხილავს და დამტკიცების შემდეგ თქვენი პროფილი გამოჩნდება საიტზე.', 'ok');
+        setTimeout(() => location.href = 'profile.html', 2500);
+      } catch (err) {
+        registering = false;
+        btn.disabled = false;
+        btn.textContent = 'განაცხადის გაგზავნა';
+        // If the account was created but the upload failed, profile.html lets them finish
+        if (auth.currentUser && err.code !== 'auth/email-already-in-use') {
+          showMsg('reg-msg', 'ანგარიში შეიქმნა, მაგრამ განაცხადი ბოლომდე ვერ გაიგზავნა: ' + friendlyError(err) + ' — დაასრულეთ პროფილის გვერდზე.');
+          setTimeout(() => location.href = 'profile.html', 4000);
+        } else {
+          showMsg('reg-msg', friendlyError(err));
+        }
+      }
+    });
+  </script>
+</body>
+</html>

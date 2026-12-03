@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // The admin account (must be the same e-mail as in geopras.js and database.rules.json)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'tengo_chikvaidze@yahoo.com';
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isImageUnder(mb) {
+      return request.resource.size < mb * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // News / events / articles images (same folders the old console used)
+    match /images/{path=**}   { allow read: if true; allow write: if isAdmin(); }
+    match /events/{path=**}   { allow read: if true; allow write: if isAdmin(); }
+    match /articles/{path=**} { allow read: if true; allow write: if isAdmin(); }
+
+    // Doctor profile photos — public; the doctor or an admin can upload
+    match /doctors/{id}/{file} {
+      allow read: if true;
+      allow create, update: if (isOwner(id) || isAdmin()) && isImageUnder(5);
+      allow delete: if isOwner(id) || isAdmin();
+    }
+
+    // Certificates — PRIVATE: only that doctor and the admins can see them
+    match /applications/{uid}/{file} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.size < 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+            || request.resource.contentType == 'application/pdf');
+      allow delete: if isAdmin();
+    }
+  }
+}

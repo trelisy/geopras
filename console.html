@@ -466,6 +466,57 @@
             color: #f56565;
         }
 
+
+        /* ===== Added: auth header, doctors tab ===== */
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .admin-email { color: #718096; font-size: 14px; margin-right: 6px; }
+        .logout-btn.secondary { background: #edf2f7; color: #4a5568; }
+        .tab-btn .badge {
+            background: #f56565; color: #fff; border-radius: 999px; font-size: 12px;
+            padding: 2px 8px; min-width: 22px; text-align: center;
+        }
+        .count { color: #a0aec0; font-weight: 500; font-size: 16px; }
+        .section-hint { color: #718096; font-size: 14px; margin: -10px 0 16px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+        .cancel-btn {
+            width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; border: 2px solid #e2e8f0;
+            background: #fff; color: #4a5568; font-weight: 600; cursor: pointer;
+        }
+        .item-card-meta { font-size: 13px; color: #4a5568; line-height: 1.7; margin-bottom: 12px; }
+        .item-card-meta i { width: 18px; color: #a0aec0; }
+        .item-card-meta a { color: #667eea; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-row > button { flex: 1; }
+        .approve-btn, .mail-btn, .small-btn {
+            border: none; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .2s;
+        }
+        .approve-btn { background: #48bb78; color: #fff; }
+        .approve-btn:hover { background: #38a169; }
+        .mail-btn { background: #edf2f7; color: #4a5568; }
+        .small-btn { background: #edf2f7; color: #4a5568; padding: 8px 10px; }
+        .small-btn:hover, .mail-btn:hover { background: #e2e8f0; }
+        .small-btn.danger { color: #e53e3e; }
+        .small-btn:disabled { opacity: .35; cursor: default; }
+        .doctor-list { display: flex; flex-direction: column; gap: 10px; }
+        .doctor-row {
+            display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid #e2e8f0;
+            border-radius: 12px; background: #fff;
+        }
+        .doctor-row img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #f7fafc; flex-shrink: 0; }
+        .doctor-row .info { flex: 1; min-width: 0; }
+        .doctor-row .info strong { display: block; color: #2d3748; }
+        .doctor-row .info span { font-size: 13px; color: #718096; }
+        .doctor-row .pos { color: #a0aec0; font-weight: 600; width: 26px; text-align: center; }
+        .doctor-row .actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #ebf4ff; color: #5a67d8; margin-left: 6px; }
+        .import-box { background: #fffaf0; border: 1px solid #fbd38d; border-radius: 12px; padding: 18px 20px; color: #744210; margin-bottom: 16px; }
+        @media (max-width: 768px) {
+            .doctor-row { flex-wrap: wrap; }
+            .doctor-row .actions { width: 100%; justify-content: flex-start; }
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .admin-header {
@@ -488,7 +539,7 @@
         }
     </style>
 </head>
-<body>
+<body style="visibility:hidden">
 
     <div class="admin-container">
         <!-- Header -->
@@ -497,25 +548,37 @@
                 <i class="fas fa-shield-alt"></i>
                 GEOPRAS Admin Console
             </h1>
-            <a href="index.html" class="logout-btn">
-                <i class="fas fa-sign-out-alt"></i>
-                Log Out
-            </a>
+            <div class="header-actions">
+                <span id="admin-email" class="admin-email"></span>
+                <a href="index.html" class="logout-btn secondary" target="_blank">
+                    <i class="fas fa-external-link-alt"></i>
+                    საიტი
+                </a>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    გასვლა
+                </button>
+            </div>
         </div>
 
         <!-- Tabs Navigation -->
         <div class="tabs-nav">
-            <button class="tab-btn active" onclick="switchTab('news')">
+            <button class="tab-btn active" data-tab="news" onclick="switchTab('news')">
                 <i class="fas fa-newspaper"></i>
                 <span>ახალი ამბები</span>
             </button>
-            <button class="tab-btn" onclick="switchTab('events')">
+            <button class="tab-btn" data-tab="events" onclick="switchTab('events')">
                 <i class="fas fa-calendar-alt"></i>
                 <span>ღონისძიებები</span>
             </button>
-            <button class="tab-btn" onclick="switchTab('articles')">
+            <button class="tab-btn" data-tab="articles" onclick="switchTab('articles')">
                 <i class="fas fa-file-alt"></i>
                 <span>სტატიები</span>
+            </button>
+            <button class="tab-btn" data-tab="doctors" onclick="switchTab('doctors')">
+                <i class="fas fa-user-md"></i>
+                <span>ქირურგები</span>
+                <span class="badge" id="pending-badge" style="display:none">0</span>
             </button>
         </div>
 
@@ -647,6 +710,83 @@
                 <div id="articles-items" class="items-grid"></div>
             </div>
         </div>
+        <!-- Doctors Tab -->
+        <div id="doctors-tab" class="tab-content">
+
+            <div class="items-section" style="margin-top:0">
+                <h3><i class="fas fa-user-clock"></i> ახალი განაცხადები <span class="count" id="pending-count"></span></h3>
+                <div id="doctors-pending" class="items-grid"></div>
+            </div>
+
+            <div class="upload-section" style="margin-top:40px" id="doctor-form-section">
+                <h3><i class="fas fa-user-plus"></i> <span id="doctor-form-title">ქირურგის დამატება</span></h3>
+                <form id="doctor-form" onsubmit="return false">
+                    <input type="hidden" id="doctor-edit-id">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">სახელი და გვარი *</label>
+                            <input type="text" id="doctor-name" class="form-input" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ტელეფონი</label>
+                            <input type="text" id="doctor-phone" class="form-input" placeholder="+995 5XX XX XX XX">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">სპეციალობა</label>
+                            <input type="text" id="doctor-specialty" class="form-input" placeholder="მაგ: პლასტიკური ქირურგი">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">კლინიკა / მისამართი</label>
+                            <input type="text" id="doctor-clinic" class="form-input">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">ფოტო</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="doctor-image" accept="image/*" onchange="updateFileName(this, 'doctor-file-name')">
+                            <label for="doctor-image" class="file-input-label">
+                                <i class="fas fa-image"></i>
+                                <span>აირჩიეთ ფოტო</span>
+                            </label>
+                        </div>
+                        <div id="doctor-file-name" class="file-name"></div>
+                    </div>
+                    <div class="progress-container" id="doctor-progress-container">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="doctor-progress-bar"></div>
+                        </div>
+                        <div class="progress-text" id="doctor-progress-text">0%</div>
+                    </div>
+                    <button type="button" class="upload-btn" id="doctor-save-btn" onclick="saveDoctor()">
+                        <i class="fas fa-save"></i>
+                        <span id="doctor-save-label">დამატება და გამოქვეყნება</span>
+                    </button>
+                    <button type="button" class="cancel-btn" id="doctor-cancel-btn" onclick="resetDoctorForm()" style="display:none">
+                        გაუქმება
+                    </button>
+                </form>
+            </div>
+
+            <div class="items-section">
+                <h3><i class="fas fa-check-circle"></i> საიტზე გამოქვეყნებული ქირურგები <span class="count" id="approved-count"></span></h3>
+                <p class="section-hint">რიგითობა ისრებით იცვლება — ასე გამოჩნდებიან მთავარ გვერდზე და ქირურგების გვერდზე.</p>
+                <div id="import-box" class="import-box" style="display:none">
+                    <p><strong>ბაზაში ქირურგები ჯერ არ არის.</strong> ძველ საიტზე ხელით ჩაწერილი 18 ქირურგის გადმოტანა ერთი ღილაკით შეიძლება (ფოტოებით).</p>
+                    <button class="upload-btn" style="margin-top:12px" onclick="importLegacyDoctors()">
+                        <i class="fas fa-file-import"></i> არსებული ქირურგების იმპორტი
+                    </button>
+                </div>
+                <div id="doctors-approved" class="doctor-list"></div>
+            </div>
+
+            <div class="items-section">
+                <h3><i class="fas fa-ban"></i> უარყოფილი / დამალული <span class="count" id="rejected-count"></span></h3>
+                <div id="doctors-rejected" class="items-grid"></div>
+            </div>
+        </div>
+
     </div>
 
     <!-- Notification -->
@@ -656,353 +796,454 @@
     </div>
 
     <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/7.14.2/firebase.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+    <script src="assets/js/geopras.js"></script>
     <script>
-        // Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyBpfkkOznjSvyyaEWNsG00huwlA8ObY6j8",
-            authDomain: "chat-80d74.firebaseapp.com",
-            databaseURL: "https://chat-80d74-default-rtdb.firebaseio.com",
-            projectId: "chat-80d74",
-            storageBucket: "chat-80d74.appspot.com",
-            messagingSenderId: "1085559718603",
-            appId: "1:1085559718603:web:c7a9a7f26b1535d080514e"
-        };
-        firebase.initializeApp(firebaseConfig);
+        // ==================== AUTH GUARD ====================
+        // Only the admin e-mail (ADMIN_EMAILS in geopras.js, verified) gets in.
+        // (The database/storage rules enforce the same thing on the server.)
+        auth.onAuthStateChanged(async user => {
+            if (!user) { location.href = 'login.html'; return; }
+            if (!(await checkIsAdmin(user))) { location.href = 'profile.html'; return; }
+            document.getElementById('admin-email').textContent = user.email;
+            document.body.style.visibility = 'visible';
+            const start = location.hash === '#doctors' ? 'doctors' : 'news';
+            switchTab(start);
+            loadDoctors(); // keeps the pending badge up to date
+        });
 
-        // Tab Switching
-        function switchTab(tabName) {
-            // Hide all tabs
-            document.querySelectorAll('.tab-content').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-
-            // Show selected tab
-            document.getElementById(tabName + '-tab').classList.add('active');
-            event.target.closest('.tab-btn').classList.add('active');
-
-            // Load data
-            if (tabName === 'news') loadNews();
-            else if (tabName === 'events') loadEvents();
-            else if (tabName === 'articles') loadArticles();
+        function logout() {
+            auth.signOut().then(() => location.href = 'login.html');
         }
 
-        // File name display
+        // ==================== UI HELPERS ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+            document.getElementById(tabName + '-tab').classList.add('active');
+            history.replaceState(null, '', '#' + tabName);
+
+            if (tabName === 'doctors') loadDoctors();
+            else loadContent(tabName);
+        }
+
         function updateFileName(input, displayId) {
             const display = document.getElementById(displayId);
-            if (input.files.length > 0) {
-                display.textContent = '📎 ' + input.files[0].name;
-            }
+            display.textContent = input.files.length ? '📎 ' + input.files[0].name : '';
         }
 
-        // Notification
         function showNotification(message, type = 'success') {
             const notification = document.getElementById('notification');
-            const notificationText = document.getElementById('notification-text');
-            const icon = notification.querySelector('i');
-
             notification.className = 'notification ' + type;
-            notificationText.textContent = message;
-            
-            if (type === 'success') {
-                icon.className = 'fas fa-check-circle';
-            } else {
-                icon.className = 'fas fa-exclamation-circle';
-            }
-
+            document.getElementById('notification-text').textContent = message;
+            notification.querySelector('i').className = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
             notification.style.display = 'flex';
-            setTimeout(() => {
-                notification.style.display = 'none';
-            }, 3000);
+            clearTimeout(showNotification._t);
+            showNotification._t = setTimeout(() => { notification.style.display = 'none'; }, 3500);
         }
 
-        // ==================== NEWS FUNCTIONS ====================
-        function uploadNews() {
-            const image = document.getElementById('news-image').files[0];
-            const title = document.getElementById('news-title').value;
-            const text = document.getElementById('news-text').value;
-
-            if (!image || !title || !text) {
-                showNotification('გთხოვთ შეავსოთ ყველა ველი', 'error');
-                return;
-            }
-
-            const progressContainer = document.getElementById('news-progress-container');
-            const progressBar = document.getElementById('news-progress-bar');
-            const progressText = document.getElementById('news-progress-text');
-
-            progressContainer.style.display = 'block';
-
-            const imageName = 'news_' + Date.now() + '_' + image.name;
-            const storageRef = firebase.storage().ref('images/' + imageName);
-            const uploadTask = storageRef.put(image);
-
-            uploadTask.on('state_changed',
-                function(snapshot) {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    progressBar.style.width = progress + '%';
-                    progressText.textContent = Math.round(progress) + '%';
-                },
-                function(error) {
-                    showNotification('ატვირთვა ვერ მოხერხდა: ' + error.message, 'error');
-                    progressContainer.style.display = 'none';
-                },
-                function() {
-                    uploadTask.snapshot.ref.getDownloadURL().then(function(downloadURL) {
-                        firebase.database().ref('news/').push().set({
-                            title: title,
-                            text: text,
-                            imageURL: downloadURL
-                        }, function(error) {
-                            if (error) {
-                                showNotification('შეცდომა მონაცემების შენახვისას', 'error');
-                            } else {
-                                showNotification('წარმატებით აიტვირთა!', 'success');
-                                document.getElementById('news-form').reset();
-                                document.getElementById('news-file-name').textContent = '';
-                                progressContainer.style.display = 'none';
-                                progressBar.style.width = '0%';
-                                loadNews();
-                            }
-                        });
-                    });
-                }
-            );
-        }
-
-        function loadNews() {
-            firebase.database().ref('news/').once('value').then(function(snapshot) {
-                const container = document.getElementById('news-items');
-                const data = snapshot.val();
-
-                if (!data) {
-                    container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>ჯერ არაფერია ატვირთული</p></div>';
-                    return;
-                }
-
-                container.innerHTML = '';
-                for (let [key, value] of Object.entries(data)) {
-                    const title = value.title || 'უსათაურო';
-                    const text = value.text || '';
-                    container.innerHTML += `
-                        <div class="item-card">
-                            <img src="${value.imageURL}" class="item-card-image" alt="News">
-                            <div class="item-card-content">
-                                <h4 class="item-card-title">${title}</h4>
-                                <p class="item-card-text">${text}</p>
-                                <button class="delete-btn" onclick="deleteNews('${key}')">
-                                    <i class="fas fa-trash-alt"></i>
-                                    წაშლა
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }
+        function uploadWithProgress(path, file, prefix) {
+            const container = document.getElementById(prefix + '-progress-container');
+            const bar = document.getElementById(prefix + '-progress-bar');
+            const text = document.getElementById(prefix + '-progress-text');
+            container.style.display = 'block';
+            return new Promise((resolve, reject) => {
+                const ref = storage.ref(path);
+                const task = ref.put(file, { contentType: file.type || undefined });
+                task.on('state_changed',
+                    s => {
+                        const p = s.totalBytes ? s.bytesTransferred / s.totalBytes * 100 : 0;
+                        bar.style.width = p + '%';
+                        text.textContent = Math.round(p) + '%';
+                    },
+                    err => { container.style.display = 'none'; reject(err); },
+                    () => ref.getDownloadURL().then(url => {
+                        container.style.display = 'none';
+                        bar.style.width = '0%';
+                        resolve({ url, path });
+                    }, reject));
             });
         }
 
-        function deleteNews(key) {
-            if (confirm('დარწმუნებული ხართ რომ გსურთ წაშლა?')) {
-                firebase.database().ref('news/' + key).remove();
-                showNotification('წარმატებით წაიშალა', 'success');
-                loadNews();
-            }
-        }
-
-        // ==================== EVENTS FUNCTIONS ====================
-        function uploadEvent() {
-            const image = document.getElementById('events-image').files[0];
-            const title = document.getElementById('events-title').value;
-            const text = document.getElementById('events-text').value;
-
-            if (!image || !title || !text) {
-                showNotification('გთხოვთ შეავსოთ ყველა ველი', 'error');
-                return;
-            }
-
-            const progressContainer = document.getElementById('events-progress-container');
-            const progressBar = document.getElementById('events-progress-bar');
-            const progressText = document.getElementById('events-progress-text');
-
-            progressContainer.style.display = 'block';
-
-            const imageName = 'event_' + Date.now() + '_' + image.name;
-            const storageRef = firebase.storage().ref('events/' + imageName);
-            const uploadTask = storageRef.put(image);
-
-            uploadTask.on('state_changed',
-                function(snapshot) {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    progressBar.style.width = progress + '%';
-                    progressText.textContent = Math.round(progress) + '%';
-                },
-                function(error) {
-                    showNotification('ატვირთვა ვერ მოხერხდა: ' + error.message, 'error');
-                    progressContainer.style.display = 'none';
-                },
-                function() {
-                    uploadTask.snapshot.ref.getDownloadURL().then(function(downloadURL) {
-                        firebase.database().ref('events/').push().set({
-                            title: title,
-                            text: text,
-                            imageURL: downloadURL
-                        }, function(error) {
-                            if (error) {
-                                showNotification('შეცდომა მონაცემების შენახვისას', 'error');
-                            } else {
-                                showNotification('წარმატებით აიტვირთა!', 'success');
-                                document.getElementById('events-form').reset();
-                                document.getElementById('events-file-name').textContent = '';
-                                progressContainer.style.display = 'none';
-                                progressBar.style.width = '0%';
-                                loadEvents();
-                            }
-                        });
-                    });
-                }
-            );
-        }
-
-        function loadEvents() {
-            firebase.database().ref('events/').once('value').then(function(snapshot) {
-                const container = document.getElementById('events-items');
-                const data = snapshot.val();
-
-                if (!data) {
-                    container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>ჯერ არაფერია ატვირთული</p></div>';
-                    return;
-                }
-
-                container.innerHTML = '';
-                for (let [key, value] of Object.entries(data)) {
-                    const title = value.title || 'უსათაურო';
-                    const text = value.text || '';
-                    container.innerHTML += `
-                        <div class="item-card">
-                            <img src="${value.imageURL}" class="item-card-image" alt="Event">
-                            <div class="item-card-content">
-                                <h4 class="item-card-title">${title}</h4>
-                                <p class="item-card-text">${text}</p>
-                                <button class="delete-btn" onclick="deleteEvent('${key}')">
-                                    <i class="fas fa-trash-alt"></i>
-                                    წაშლა
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-        }
-
-        function deleteEvent(key) {
-            if (confirm('დარწმუნებული ხართ რომ გსურთ წაშლა?')) {
-                firebase.database().ref('events/' + key).remove();
-                showNotification('წარმატებით წაიშალა', 'success');
-                loadEvents();
-            }
-        }
-
-        // ==================== ARTICLES FUNCTIONS ====================
-        function uploadArticle() {
-            const image = document.getElementById('articles-image').files[0];
-            const title = document.getElementById('articles-title').value;
-            const text = document.getElementById('articles-text').value;
-
-            if (!image || !title || !text) {
-                showNotification('გთხოვთ შეავსოთ ყველა ველი', 'error');
-                return;
-            }
-
-            const progressContainer = document.getElementById('articles-progress-container');
-            const progressBar = document.getElementById('articles-progress-bar');
-            const progressText = document.getElementById('articles-progress-text');
-
-            progressContainer.style.display = 'block';
-
-            const imageName = 'article_' + Date.now() + '_' + image.name;
-            const storageRef = firebase.storage().ref('articles/' + imageName);
-            const uploadTask = storageRef.put(image);
-
-            uploadTask.on('state_changed',
-                function(snapshot) {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    progressBar.style.width = progress + '%';
-                    progressText.textContent = Math.round(progress) + '%';
-                },
-                function(error) {
-                    showNotification('ატვირთვა ვერ მოხერხდა: ' + error.message, 'error');
-                    progressContainer.style.display = 'none';
-                },
-                function() {
-                    uploadTask.snapshot.ref.getDownloadURL().then(function(downloadURL) {
-                        firebase.database().ref('articles/').push().set({
-                            title: title,
-                            text: text,
-                            imageURL: downloadURL
-                        }, function(error) {
-                            if (error) {
-                                showNotification('შეცდომა მონაცემების შენახვისას', 'error');
-                            } else {
-                                showNotification('წარმატებით აიტვირთა!', 'success');
-                                document.getElementById('articles-form').reset();
-                                document.getElementById('articles-file-name').textContent = '';
-                                progressContainer.style.display = 'none';
-                                progressBar.style.width = '0%';
-                                loadArticles();
-                            }
-                        });
-                    });
-                }
-            );
-        }
-
-        function loadArticles() {
-            firebase.database().ref('articles/').once('value').then(function(snapshot) {
-                const container = document.getElementById('articles-items');
-                const data = snapshot.val();
-
-                if (!data) {
-                    container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>ჯერ არაფერია ატვირთული</p></div>';
-                    return;
-                }
-
-                container.innerHTML = '';
-                for (let [key, value] of Object.entries(data)) {
-                    const title = value.title || 'უსათაურო';
-                    const text = value.text || '';
-                    container.innerHTML += `
-                        <div class="item-card">
-                            <img src="${value.imageURL}" class="item-card-image" alt="Article">
-                            <div class="item-card-content">
-                                <h4 class="item-card-title">${title}</h4>
-                                <p class="item-card-text">${text}</p>
-                                <button class="delete-btn" onclick="deleteArticle('${key}')">
-                                    <i class="fas fa-trash-alt"></i>
-                                    წაშლა
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-        }
-
-        function deleteArticle(key) {
-            if (confirm('დარწმუნებული ხართ რომ გსურთ წაშლა?')) {
-                firebase.database().ref('articles/' + key).remove();
-                showNotification('წარმატებით წაიშალა', 'success');
-                loadArticles();
-            }
-        }
-
-        // Load initial data
-        window.onload = function() {
-            loadNews();
+        // ==================== NEWS / EVENTS / ARTICLES ====================
+        // tab id → database node + storage folder (same paths the old console used)
+        const CONTENT = {
+            news:     { node: 'news',     folder: 'images',   prefix: 'news_' },
+            events:   { node: 'events',   folder: 'events',   prefix: 'event_' },
+            articles: { node: 'articles', folder: 'articles', prefix: 'article_' }
         };
+
+        async function uploadContent(tab) {
+            const cfg = CONTENT[tab];
+            const image = document.getElementById(tab + '-image').files[0];
+            const title = document.getElementById(tab + '-title').value.trim();
+            const text = document.getElementById(tab + '-text').value.trim();
+            if (!image || !title || !text) { showNotification('გთხოვთ შეავსოთ ყველა ველი', 'error'); return; }
+
+            try {
+                const up = await uploadWithProgress(`${cfg.folder}/${cfg.prefix}${Date.now()}_${image.name}`, image, tab);
+                await db.ref(cfg.node).push({
+                    title, text, imageURL: up.url, imagePath: up.path,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                showNotification('წარმატებით აიტვირთა!');
+                document.getElementById(tab + '-form').reset();
+                document.getElementById(tab + '-file-name').textContent = '';
+                loadContent(tab);
+            } catch (err) {
+                showNotification('ატვირთვა ვერ მოხერხდა: ' + err.message, 'error');
+            }
+        }
+        // the existing buttons call these names
+        const uploadNews = () => uploadContent('news');
+        const uploadEvent = () => uploadContent('events');
+        const uploadArticle = () => uploadContent('articles');
+
+        async function loadContent(tab) {
+            const cfg = CONTENT[tab];
+            const container = document.getElementById(tab + '-items');
+            const data = (await db.ref(cfg.node).once('value')).val();
+            if (!data) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>ჯერ არაფერია ატვირთული</p></div>';
+                return;
+            }
+            container.innerHTML = Object.entries(data).reverse().map(([key, v]) => `
+                <div class="item-card">
+                    <img src="${safeSrc(v.imageURL)}" class="item-card-image" alt="">
+                    <div class="item-card-content">
+                        <h4 class="item-card-title">${escapeHtml(v.title || 'უსათაურო')}</h4>
+                        <p class="item-card-text">${escapeHtml(v.text || '')}</p>
+                        <button class="delete-btn" onclick="deleteContent('${tab}', '${key}')">
+                            <i class="fas fa-trash-alt"></i> წაშლა
+                        </button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function deleteContent(tab, key) {
+            if (!confirm('დარწმუნებული ხართ რომ გსურთ წაშლა?')) return;
+            const ref = db.ref(CONTENT[tab].node + '/' + key);
+            const item = (await ref.once('value')).val() || {};
+            try {
+                await ref.remove();
+                if (item.imagePath) storage.ref(item.imagePath).delete().catch(() => {});
+                showNotification('წარმატებით წაიშალა');
+            } catch (err) {
+                showNotification('წაშლა ვერ მოხერხდა: ' + err.message, 'error');
+            }
+            loadContent(tab);
+        }
+
+        // ==================== DOCTORS ====================
+        let doctorsCache = {};   // id → doctor
+        let privateCache = {};   // id → { email, certificates }
+
+        async function loadDoctors() {
+            const [docSnap, privSnap] = await Promise.all([
+                db.ref('doctors').once('value'),
+                db.ref('doctorPrivate').once('value')
+            ]);
+            doctorsCache = docSnap.val() || {};
+            privateCache = privSnap.val() || {};
+
+            const all = Object.entries(doctorsCache).map(([id, d]) => Object.assign({ id }, d));
+            const pending = all.filter(d => d.status === 'pending').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            const approved = sortDoctors(all.filter(d => d.status === 'approved'));
+            const rejected = all.filter(d => d.status !== 'pending' && d.status !== 'approved');
+
+            const badge = document.getElementById('pending-badge');
+            badge.textContent = pending.length;
+            badge.style.display = pending.length ? '' : 'none';
+            document.getElementById('pending-count').textContent = pending.length ? `(${pending.length})` : '';
+            document.getElementById('approved-count').textContent = `(${approved.length})`;
+            document.getElementById('rejected-count').textContent = rejected.length ? `(${rejected.length})` : '';
+            document.getElementById('import-box').style.display = all.length ? 'none' : '';
+
+            renderApplicationCards('doctors-pending', pending, 'ახალი განაცხადები არ არის');
+            renderApplicationCards('doctors-rejected', rejected, 'ცარიელია');
+            renderApprovedList(approved);
+        }
+
+        function formatDate(ts) {
+            if (!ts) return '';
+            return new Date(ts).toLocaleString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function renderApplicationCards(containerId, list, emptyText) {
+            const el = document.getElementById(containerId);
+            if (!list.length) {
+                el.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${emptyText}</p></div>`;
+                return;
+            }
+            el.innerHTML = list.map(d => {
+                const priv = privateCache[d.id] || {};
+                const certs = priv.certificates || [];
+                const isPending = d.status === 'pending';
+                return `
+                <div class="item-card">
+                    <img src="${d.photoURL ? safeSrc(d.photoURL) : DOCTOR_PLACEHOLDER}" class="item-card-image" alt="">
+                    <div class="item-card-content">
+                        <h4 class="item-card-title">${escapeHtml(d.name)}</h4>
+                        <div class="item-card-meta">
+                            ${d.specialty ? `<div><i class="fas fa-stethoscope"></i>${escapeHtml(d.specialty)}</div>` : ''}
+                            ${d.phone ? `<div><i class="fas fa-phone"></i>${escapeHtml(d.phone)}</div>` : ''}
+                            ${d.clinic ? `<div><i class="fas fa-hospital"></i>${escapeHtml(d.clinic)}</div>` : ''}
+                            ${priv.email ? `<div><i class="fas fa-envelope"></i>${escapeHtml(priv.email)}</div>` : ''}
+                            ${d.createdAt ? `<div><i class="fas fa-clock"></i>${formatDate(d.createdAt)}</div>` : ''}
+                            ${certs.map((c, i) => `<div><i class="fas fa-file-alt"></i><a href="#" onclick="openCertificate('${d.id}', ${i}); return false;">${escapeHtml(c.name)}</a></div>`).join('')}
+                            ${!isPending && d.reviewNote ? `<div><i class="fas fa-comment"></i>${escapeHtml(d.reviewNote)}</div>` : ''}
+                        </div>
+                        <div class="btn-row">
+                            <button class="approve-btn" onclick="approveDoctor('${d.id}')"><i class="fas fa-check"></i> დამტკიცება</button>
+                            ${isPending
+                                ? `<button class="delete-btn" onclick="rejectDoctor('${d.id}')"><i class="fas fa-times"></i> უარყოფა</button>`
+                                : `<button class="delete-btn" onclick="deleteDoctor('${d.id}')"><i class="fas fa-trash-alt"></i> წაშლა</button>`}
+                        </div>
+                        ${priv.email ? `<div class="btn-row" style="margin-top:8px"><button class="mail-btn" onclick="mailDoctor('${d.id}')"><i class="fas fa-envelope"></i> მიწერა</button></div>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderApprovedList(list) {
+            const el = document.getElementById('doctors-approved');
+            if (!list.length) { el.innerHTML = ''; return; }
+            el.innerHTML = list.map((d, i) => `
+                <div class="doctor-row">
+                    <span class="pos">${i + 1}</span>
+                    <img src="${d.photoURL ? safeSrc(d.photoURL) : DOCTOR_PLACEHOLDER}" alt="">
+                    <div class="info">
+                        <strong>${escapeHtml(d.name)}${d.source === 'self' ? '<span class="tag">რეგისტრირებული</span>' : ''}</strong>
+                        <span>${escapeHtml([d.specialty, d.phone, d.clinic].filter(Boolean).join(' · '))}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="small-btn" title="ზემოთ" ${i === 0 ? 'disabled' : ''} onclick="moveDoctor('${d.id}', -1)"><i class="fas fa-arrow-up"></i></button>
+                        <button class="small-btn" title="ქვემოთ" ${i === list.length - 1 ? 'disabled' : ''} onclick="moveDoctor('${d.id}', 1)"><i class="fas fa-arrow-down"></i></button>
+                        <button class="small-btn" title="რედაქტირება" onclick="editDoctor('${d.id}')"><i class="fas fa-pen"></i></button>
+                        <button class="small-btn" title="საიტიდან დამალვა" onclick="hideDoctor('${d.id}')"><i class="fas fa-eye-slash"></i></button>
+                        <button class="small-btn danger" title="წაშლა" onclick="deleteDoctor('${d.id}')"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function nextOrder() {
+            const orders = Object.values(doctorsCache)
+                .filter(d => d.status === 'approved' && typeof d.order === 'number')
+                .map(d => d.order);
+            return orders.length ? Math.max(...orders) + 1 : 0;
+        }
+
+        async function approveDoctor(id) {
+            try {
+                await db.ref('doctors/' + id).update({
+                    status: 'approved',
+                    order: nextOrder(),
+                    approvedAt: firebase.database.ServerValue.TIMESTAMP,
+                    reviewNote: null
+                });
+                showNotification('დამტკიცდა — ქირურგი უკვე ჩანს საიტზე');
+                await loadDoctors();
+            } catch (err) {
+                showNotification('შეცდომა: ' + err.message, 'error');
+            }
+        }
+
+        async function rejectDoctor(id) {
+            const note = prompt('უარყოფის მიზეზი (არასავალდებულო — ქირურგი დაინახავს თავის პროფილზე):', '');
+            if (note === null) return;
+            try {
+                await db.ref('doctors/' + id).update({ status: 'rejected', reviewNote: note.trim() || null, order: null });
+                showNotification('განაცხადი უარყოფილია');
+                loadDoctors();
+            } catch (err) {
+                showNotification('შეცდომა: ' + err.message, 'error');
+            }
+        }
+
+        async function hideDoctor(id) {
+            if (!confirm('დაიმალოს საიტიდან? (მონაცემები შეინახება და ხელახლა დამტკიცება შეიძლება)')) return;
+            await db.ref('doctors/' + id).update({ status: 'hidden', order: null });
+            showNotification('დამალულია');
+            loadDoctors();
+        }
+
+        async function deleteDoctor(id) {
+            const d = doctorsCache[id] || {};
+            if (!confirm(`სამუდამოდ წაიშალოს „${d.name || ''}“? ამის დაბრუნება შეუძლებელია.`)) return;
+            try {
+                const priv = privateCache[id] || {};
+                await db.ref().update({ ['doctors/' + id]: null, ['doctorPrivate/' + id]: null });
+                if (d.photoPath) storage.ref(d.photoPath).delete().catch(() => {});
+                (priv.certificates || []).forEach(c => storage.ref(c.path).delete().catch(() => {}));
+                showNotification('წაიშალა');
+                if (document.getElementById('doctor-edit-id').value === id) resetDoctorForm();
+                loadDoctors();
+            } catch (err) {
+                showNotification('წაშლა ვერ მოხერხდა: ' + err.message, 'error');
+            }
+        }
+
+        async function moveDoctor(id, dir) {
+            const list = sortDoctors(Object.entries(doctorsCache)
+                .filter(([, d]) => d.status === 'approved')
+                .map(([did, d]) => Object.assign({ id: did }, d)));
+            const i = list.findIndex(d => d.id === id);
+            const j = i + dir;
+            if (i < 0 || j < 0 || j >= list.length) return;
+            [list[i], list[j]] = [list[j], list[i]];
+            // rewrite all positions so they are always clean 0..n-1
+            const updates = {};
+            list.forEach((d, idx) => { updates[`doctors/${d.id}/order`] = idx; });
+            await db.ref().update(updates);
+            loadDoctors();
+        }
+
+        async function openCertificate(id, index) {
+            const cert = ((privateCache[id] || {}).certificates || [])[index];
+            if (!cert) return;
+            const win = window.open('', '_blank');
+            try {
+                const url = await storage.ref(cert.path).getDownloadURL();
+                if (win) win.location = url; else location.href = url;
+            } catch (err) {
+                if (win) win.close();
+                showNotification('ფაილი ვერ გაიხსნა: ' + err.message, 'error');
+            }
+        }
+
+        // Opens the admin's own email app with a ready-made message
+        function mailDoctor(id, kind) {
+            const d = doctorsCache[id] || {};
+            const email = (privateCache[id] || {}).email;
+            if (!email) return;
+            let subject = 'GeoPRAS';
+            let body = `ძვირფასო ${d.name || ''},\n\n`;
+            if (kind === 'approved' || d.status === 'approved') {
+                subject = 'GeoPRAS — თქვენი რეგისტრაცია დამტკიცდა';
+                body += `თქვენი განაცხადი დამტკიცებულია და თქვენი პროფილი უკვე ჩანს GeoPRAS-ის საიტზე:\n${location.origin}/doctors.html\n\nპროფილის რედაქტირება შეგიძლიათ აქ: ${location.origin}/login.html\n\n`;
+            }
+            body += 'პატივისცემით,\nGeoPRAS';
+            location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        }
+
+        // ----- add / edit form -----
+        function editDoctor(id) {
+            const d = doctorsCache[id];
+            if (!d) return;
+            document.getElementById('doctor-edit-id').value = id;
+            document.getElementById('doctor-name').value = d.name || '';
+            document.getElementById('doctor-phone').value = d.phone || '';
+            document.getElementById('doctor-specialty').value = d.specialty || '';
+            document.getElementById('doctor-clinic').value = d.clinic || '';
+            document.getElementById('doctor-form-title').textContent = 'რედაქტირება: ' + (d.name || '');
+            document.getElementById('doctor-save-label').textContent = 'ცვლილებების შენახვა';
+            document.getElementById('doctor-cancel-btn').style.display = '';
+            document.getElementById('doctor-form-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function resetDoctorForm() {
+            document.getElementById('doctor-form').reset();
+            document.getElementById('doctor-edit-id').value = '';
+            document.getElementById('doctor-file-name').textContent = '';
+            document.getElementById('doctor-form-title').textContent = 'ქირურგის დამატება';
+            document.getElementById('doctor-save-label').textContent = 'დამატება და გამოქვეყნება';
+            document.getElementById('doctor-cancel-btn').style.display = 'none';
+        }
+
+        async function saveDoctor() {
+            const editId = document.getElementById('doctor-edit-id').value;
+            const name = document.getElementById('doctor-name').value.trim();
+            const image = document.getElementById('doctor-image').files[0];
+            if (!name) { showNotification('ჩაწერეთ სახელი და გვარი', 'error'); return; }
+
+            const btn = document.getElementById('doctor-save-btn');
+            btn.disabled = true;
+            try {
+                const id = editId || db.ref('doctors').push().key;
+                const data = {
+                    name,
+                    phone: document.getElementById('doctor-phone').value.trim(),
+                    specialty: document.getElementById('doctor-specialty').value.trim(),
+                    clinic: document.getElementById('doctor-clinic').value.trim()
+                };
+                if (image) {
+                    const up = await uploadWithProgress(`doctors/${id}/photo_${Date.now()}.${fileExt(image)}`, image, 'doctor');
+                    const old = doctorsCache[id];
+                    if (old && old.photoPath) storage.ref(old.photoPath).delete().catch(() => {});
+                    data.photoURL = up.url;
+                    data.photoPath = up.path;
+                }
+                if (editId) {
+                    await db.ref('doctors/' + id).update(data);
+                    showNotification('ცვლილებები შენახულია');
+                } else {
+                    Object.assign(data, {
+                        status: 'approved',
+                        source: 'admin',
+                        order: nextOrder(),
+                        createdAt: firebase.database.ServerValue.TIMESTAMP,
+                        approvedAt: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    await db.ref('doctors/' + id).set(data);
+                    showNotification('ქირურგი დაემატა და გამოქვეყნდა');
+                }
+                resetDoctorForm();
+                loadDoctors();
+            } catch (err) {
+                showNotification('შენახვა ვერ მოხერხდა: ' + err.message, 'error');
+            }
+            btn.disabled = false;
+        }
+
+        // ----- one-time import of the doctors that used to be hard-coded in the HTML -----
+        const LEGACY_DOCTORS = [
+            ['ივა კუზანოვი', '+995 32 242 40 05', 'თბილისი, ბათუმი, ქუთაისი', 'Iva Kuzanov.jpg'],
+            ['ალექსანდრე კუზანოვი', '+995 32 242 40 05', 'თბილისი, ბათუმი, ქუთაისი', 'Alexander Kuzanov.jpg'],
+            ['გუგა კუზანოვი', '+995 32 242 40 05', 'თბილისი, ბათუმი, ქუთაისი', 'Guga Kuzanov.jpg'],
+            ['აკაკი წილოსანი', '+995 599 75 42 75', 'ა.წილოსანის თმის გადანერგვის ინსტიტუტი', 'IMG_5908.jpg'],
+            ['ზურაბ ხუციძე', '+995 595 58 85 01', 'პლასტიკური ქირურგიის კლინიკა "წოპე"', '01 a.jpg'],
+            ['თინათინ კოპალეიშვილი', '+995 555 40 20 20', 'კუზანოვის კლინიკა', '6634949f-0074-406f-b9f6-92f4b599e257.jpg'],
+            ['პაატა ჯანაშია', '+995 577 77 71 30', 'წმ. იოანე მოწყალის სახ. კლინიკა', 'Copy of TONI9206.JPG'],
+            ['თამარ ზამთარაძე', '+995 599 11 46 60', 'კუზანოვის კლინიკა', 'image0 (3).jpeg'],
+            ['ლიკა კაკაჩიშვილი', '+995 555 40 20 20', 'კუზანოვის კლინიკა', 'DR_Lika Kakachishvili.jpg'],
+            ['არჩილ შათირიშვილი', '+995 595 35 06 60', '', 'IMG_1307.JPG'],
+            ['გიორგი სულამანიძე', '+995 595 59 20 20', '', 'unnamed.jpg'],
+            ['მარიამ ზურაბაშვილი', '+995 558 39 29 00', 'კუზანოვის კლინიკა', 'unnamed (1).jpg'],
+            ['გრიგოლ იოსელიანი', '+995 599 94 94 49', 'კუზანოვის კლინიკა', '2016-05-21 15.05.00.jpg'],
+            ['თეიმურაზ გურჯიძე', '+995 551 94 02 80', 'ავერსის კლინიკა', 'IMG-20240110-WA0004.jpg'],
+            ['ვახტანგ პეტრიაშვილი', '+995 555 75 50 00', '', 'unnamed (2).jpg'],
+            ['ლაშა ოსეფაიშვილი', '032 2157777', 'კლინიკა ლიდერმედი', 'Screenshot_20210529-065001_Gmail-removebg-preview (1).png'],
+            ['ნოდარ ბრუნჯაძე', '', '', 'unnamed (3).jpg'],
+            ['გიორგი ძაგნიძე', '+995 99 51 06 60', '', 'Screenshot (142).png']
+        ];
+
+        async function importLegacyDoctors() {
+            if (Object.keys(doctorsCache).length) { showNotification('ბაზაში ქირურგები უკვე არის', 'error'); return; }
+            if (!confirm(`დაემატოს ${LEGACY_DOCTORS.length} ქირურგი?`)) return;
+            const updates = {};
+            LEGACY_DOCTORS.forEach(([name, phone, clinic, file], i) => {
+                const id = db.ref('doctors').push().key;
+                updates['doctors/' + id] = {
+                    name, phone, clinic, specialty: '',
+                    photoURL: 'assets/img/doctors/' + file,   // photos already on the website
+                    status: 'approved', source: 'admin', order: i,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                    approvedAt: firebase.database.ServerValue.TIMESTAMP
+                };
+            });
+            try {
+                await db.ref().update(updates);
+                showNotification('იმპორტი დასრულდა');
+                loadDoctors();
+            } catch (err) {
+                showNotification('იმპორტი ვერ მოხერხდა: ' + err.message, 'error');
+            }
+        }
     </script>
+
 
 </body>
 </html>
