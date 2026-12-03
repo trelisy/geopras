@@ -27,7 +27,7 @@
         "phone":      { ".validate": "newData.isString() && newData.val().length <= 40" },
         "clinic":     { ".validate": "newData.isString() && newData.val().length <= 200" },
         "specialty":  { ".validate": "newData.isString() && newData.val().length <= 120" },
-        "photoURL":   { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "photoURL":   { ".validate": "newData.isString() && newData.val().length <= 400000" },
         "photoPath":  { ".validate": "newData.isString() && newData.val().length <= 500" },
         "status":     { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || (!data.exists() && newData.val() === 'pending') || newData.val() === data.val()" },
         "source":     { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === 'self'" },
@@ -36,6 +36,19 @@
         "approvedAt": { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === data.val()" },
         "reviewNote": { ".validate": "(auth.token.email === 'tengo_chikvaidze@yahoo.com') || newData.val() === data.val()" },
         "$other":     { ".validate": false }
+      }
+    },
+
+    "doctorFiles": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.email === 'tengo_chikvaidze@yahoo.com'))",
+        ".write": "auth != null && (auth.uid === $uid || (auth.token.email === 'tengo_chikvaidze@yahoo.com'))",
+        "$fileId": {
+          ".validate": "newData.hasChildren(['name', 'data'])",
+          "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "data": { ".validate": "newData.isString() && newData.val().beginsWith('data:') && newData.val().length < 6000000" },
+          "$other": { ".validate": false }
+        }
       }
     },
 
