@@ -93,7 +93,42 @@ function loadApprovedDoctors() {
     });
 }
 
-// Same card markup the theme already styles (.card-doctor)
+/* ---------- doctor card ---------- */
+
+// Card styles live here so every page that shows doctors gets them automatically
+(function injectDoctorCardStyles() {
+  if (document.getElementById('gp-doc-styles')) return;
+  const css = `
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600&display=swap');
+    .card-doctor .body.gp-doc-body { padding: 18px 20px 20px; text-align: left; min-height: 150px; }
+    .card-doctor .gp-doc-name {
+      margin: 0 0 6px; font-size: 1.15rem; line-height: 1.3; letter-spacing: .3px;
+    }
+    .card-doctor .gp-doc-spec {
+      margin: 0 0 14px; font-family: 'Noto Sans Georgian', sans-serif; font-size: .85rem;
+      font-weight: 600; line-height: 1.4; color: #00b4f0;
+    }
+    .card-doctor .gp-doc-info {
+      border-top: 1px solid rgba(128,128,128,.25); padding-top: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-doctor .gp-doc-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-family: 'Noto Sans Georgian', sans-serif; font-size: .85rem; font-weight: 400;
+      line-height: 1.45; color: inherit; opacity: .8; text-decoration: none;
+    }
+    .card-doctor a.gp-doc-row:hover { opacity: 1; color: #00b4f0; text-decoration: none; }
+    .card-doctor .gp-doc-row svg { flex-shrink: 0; width: 15px; height: 15px; margin-top: 2px; color: #00b4f0; }
+  `;
+  const style = document.createElement('style');
+  style.id = 'gp-doc-styles';
+  style.textContent = css;
+  document.head.appendChild(style);
+})();
+
+const ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+
 function doctorCardHtml(d, opts) {
   opts = opts || {};
   const tel = telHref(d.phone);
@@ -107,11 +142,16 @@ function doctorCardHtml(d, opts) {
           ${wa ? `<a href="${wa}" target="_blank" rel="noopener" title="WhatsApp"><span class="mai-logo-whatsapp"></span></a>` : ''}
         </div>
       </div>
-      <div class="body">
-        <p class="text-xl mb-0">${escapeHtml(d.name)}</p>
-        ${d.specialty ? `<span class="text-sm text-grey d-block">${escapeHtml(d.specialty)}</span>` : ''}
-        ${d.phone ? `<span class="text-sm text-grey d-block">${escapeHtml(d.phone)}</span>` : ''}
-        ${d.clinic ? `<span class="text-sm text-grey d-block">${escapeHtml(d.clinic)}</span>` : ''}
+      <div class="body gp-doc-body">
+        <p class="gp-doc-name">${escapeHtml(d.name)}</p>
+        ${d.specialty ? `<p class="gp-doc-spec">${escapeHtml(d.specialty)}</p>` : ''}
+        ${(d.phone || d.clinic) ? `
+        <div class="gp-doc-info">
+          ${d.phone ? (tel
+              ? `<a class="gp-doc-row" href="${tel}">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></a>`
+              : `<div class="gp-doc-row">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></div>`) : ''}
+          ${d.clinic ? `<div class="gp-doc-row">${ICON_PIN}<span>${escapeHtml(d.clinic)}</span></div>` : ''}
+        </div>` : ''}
       </div>
     </div>`;
 }
