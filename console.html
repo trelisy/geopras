@@ -799,7 +799,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
     <script src="assets/js/geopras.js"></script>
     <script>
         // ==================== AUTH GUARD ====================
@@ -845,27 +844,12 @@
             showNotification._t = setTimeout(() => { notification.style.display = 'none'; }, 3500);
         }
 
-        function uploadWithProgress(path, file, prefix) {
-            const container = document.getElementById(prefix + '-progress-container');
-            const bar = document.getElementById(prefix + '-progress-bar');
-            const text = document.getElementById(prefix + '-progress-text');
-            container.style.display = 'block';
-            return new Promise((resolve, reject) => {
-                const ref = storage.ref(path);
-                const task = ref.put(file, { contentType: file.type || undefined });
-                task.on('state_changed',
-                    s => {
-                        const p = s.totalBytes ? s.bytesTransferred / s.totalBytes * 100 : 0;
-                        bar.style.width = p + '%';
-                        text.textContent = Math.round(p) + '%';
-                    },
-                    err => { container.style.display = 'none'; reject(err); },
-                    () => ref.getDownloadURL().then(url => {
-                        container.style.display = 'none';
-                        bar.style.width = '0%';
-                        resolve({ url, path });
-                    }, reject));
-            });
+        // Images are downscaled in the browser and saved in the database (no Firebase Storage)
+        function setBusy(btn, busy, label) {
+            if (!btn) return;
+            if (busy) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (label || 'იტვირთება...'); }
+            else if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
+            btn.disabled = busy;
         }
 
         // ==================== NEWS / EVENTS / ARTICLES ====================
@@ -883,10 +867,12 @@
             const text = document.getElementById(tab + '-text').value.trim();
             if (!image || !title || !text) { showNotification('გთხოვთ შეავსოთ ყველა ველი', 'error'); return; }
 
+            const btn = document.querySelector('#' + tab + '-form .upload-btn');
+            setBusy(btn, true, 'სურათი მუშავდება...');
             try {
-                const up = await uploadWithProgress(`${cfg.folder}/${cfg.prefix}${Date.now()}_${image.name}`, image, tab);
+                const imageURL = await compressImage(image, IMG.content);
                 await db.ref(cfg.node).push({
-                    title, text, imageURL: up.url, imagePath: up.path,
+                    title, text, imageURL,
                     createdAt: firebase.database.ServerValue.TIMESTAMP
                 });
                 showNotification('წარმატებით აიტვირთა!');
@@ -896,6 +882,7 @@
             } catch (err) {
                 showNotification('ატვირთვა ვერ მოხერხდა: ' + err.message, 'error');
             }
+            setBusy(btn, false);
         }
         // the existing buttons call these names
         const uploadNews = () => uploadContent('news');
@@ -925,11 +912,8 @@
 
         async function deleteContent(tab, key) {
             if (!confirm('დარწმუნებული ხართ რომ გსურთ წაშლა?')) return;
-            const ref = db.ref(CONTENT[tab].node + '/' + key);
-            const item = (await ref.once('value')).val() || {};
             try {
-                await ref.remove();
-                if (item.imagePath) storage.ref(item.imagePath).delete().catch(() => {});
+                await db.ref(CONTENT[tab].node + '/' + key).remove();
                 showNotification('წარმატებით წაიშალა');
             } catch (err) {
                 showNotification('წაშლა ვერ მოხერხდა: ' + err.message, 'error');
@@ -1074,10 +1058,7 @@
             const d = doctorsCache[id] || {};
             if (!confirm(`სამუდამოდ წაიშალოს „${d.name || ''}“? ამის დაბრუნება შეუძლებელია.`)) return;
             try {
-                const priv = privateCache[id] || {};
-                await db.ref().update({ ['doctors/' + id]: null, ['doctorPrivate/' + id]: null });
-                if (d.photoPath) storage.ref(d.photoPath).delete().catch(() => {});
-                (priv.certificates || []).forEach(c => storage.ref(c.path).delete().catch(() => {}));
+                await db.ref().update({ ['doctors/' + id]: null, ['doctorPrivate/' + id]: null, ['doctorFiles/' + id]: null });
                 showNotification('წაიშალა');
                 if (document.getElementById('doctor-edit-id').value === id) resetDoctorForm();
                 loadDoctors();
@@ -1106,8 +1087,10 @@
             if (!cert) return;
             const win = window.open('', '_blank');
             try {
-                const url = await storage.ref(cert.path).getDownloadURL();
-                if (win) win.location = url; else location.href = url;
+                if (!cert.fileKey) throw new Error('ფაილი ძველ საცავშია და აღარ არის ხელმისაწვდომი');
+                const file = (await db.ref(`doctorFiles/${id}/${cert.fileKey}`).once('value')).val();
+                if (!file || !file.data) throw new Error('ფაილი ვერ მოიძებნა');
+                openDataURL(file.data, win);
             } catch (err) {
                 if (win) win.close();
                 showNotification('ფაილი ვერ გაიხსნა: ' + err.message, 'error');
@@ -1160,7 +1143,7 @@
             if (!name) { showNotification('ჩაწერეთ სახელი და გვარი', 'error'); return; }
 
             const btn = document.getElementById('doctor-save-btn');
-            btn.disabled = true;
+            setBusy(btn, true, 'ინახება...');
             try {
                 const id = editId || db.ref('doctors').push().key;
                 const data = {
@@ -1170,11 +1153,8 @@
                     clinic: document.getElementById('doctor-clinic').value.trim()
                 };
                 if (image) {
-                    const up = await uploadWithProgress(`doctors/${id}/photo_${Date.now()}.${fileExt(image)}`, image, 'doctor');
-                    const old = doctorsCache[id];
-                    if (old && old.photoPath) storage.ref(old.photoPath).delete().catch(() => {});
-                    data.photoURL = up.url;
-                    data.photoPath = up.path;
+                    data.photoURL = await compressImage(image, IMG.doctorPhoto);
+                    if (editId) data.photoPath = null;
                 }
                 if (editId) {
                     await db.ref('doctors/' + id).update(data);
@@ -1195,7 +1175,7 @@
             } catch (err) {
                 showNotification('შენახვა ვერ მოხერხდა: ' + err.message, 'error');
             }
-            btn.disabled = false;
+            setBusy(btn, false);
         }
 
         // ----- one-time import of the doctors that used to be hard-coded in the HTML -----
