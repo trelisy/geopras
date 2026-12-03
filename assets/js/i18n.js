@@ -79,6 +79,11 @@
     'ჯერჯერობით ღონისძიებები არ არის': 'No events yet',
     'ჯერჯერობით სტატიები არ არის': 'No articles yet',
     'ვრცლად': 'Read more',
+    'ვრცლად →': 'Read more →',
+    'სიახლეები - GeoPRAS': 'News - GeoPRAS',
+    '← ყველა სიახლე': '← All news',
+    'სიახლე ვერ მოიძებნა.': 'News item not found.',
+    'სიახლეები ჯერ არ არის.': 'No news yet.',
 
     // ---- login / register ----
     'ქირურგის რეგისტრაცია': 'Surgeon Registration',
