@@ -110,11 +110,11 @@
 
         <label for="reg-photo">პროფილის ფოტო <span class="req">*</span></label>
         <input type="file" id="reg-photo" accept="image/*" required>
-        <div class="small">JPG / PNG, მაქს. 5MB — გამოჩნდება საიტზე</div>
+        <div class="small">JPG / PNG — ავტომატურად დაპატარავდება, გამოჩნდება საიტზე</div>
 
         <label for="reg-cert">სახელმწიფო სერტიფიკატი <span class="req">*</span></label>
         <input type="file" id="reg-cert" accept=".pdf,image/*" multiple required>
-        <div class="small">PDF / JPG / PNG, მაქს. 10MB — ხედავს მხოლოდ ადმინისტრაცია</div>
+        <div class="small">PDF (მაქს. 4MB) ან ფოტო — ხედავს მხოლოდ ადმინისტრაცია</div>
 
         <button class="btn" type="submit" id="reg-btn">განაცხადის გაგზავნა</button>
       </form>
@@ -126,7 +126,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
   <script src="assets/js/geopras.js"></script>
   <script>
     let registering = false;
@@ -219,9 +218,9 @@
       if (password.length < 6) return showMsg('reg-msg', 'პაროლი უნდა იყოს მინიმუმ 6 სიმბოლო.');
       const adminSignup = ADMIN_EMAILS.includes(email.toLowerCase());
       if (!photo && !adminSignup) return showMsg('reg-msg', 'გთხოვთ ატვირთოთ ფოტო.');
-      if (photo && photo.size > 5 * 1024 * 1024) return showMsg('reg-msg', 'ფოტო 5MB-ზე დიდია.');
       if (!certs.length && !adminSignup) return showMsg('reg-msg', 'გთხოვთ ატვირთოთ სერტიფიკატი.');
-      if (certs.some(f => f.size > 10 * 1024 * 1024)) return showMsg('reg-msg', 'სერტიფიკატის ფაილი 10MB-ზე დიდია.');
+      const bigPdf = certs.find(f => !(f.type || '').startsWith('image/') && f.size > MAX_PDF_BYTES);
+      if (bigPdf) return showMsg('reg-msg', 'PDF ფაილი 4MB-ზე დიდია: ' + bigPdf.name + '. ატვირთეთ ფოტოს სახით ან შეამცირეთ.');
 
       btn.disabled = true;
       registering = true;
