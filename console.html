@@ -1170,12 +1170,13 @@
                     await db.ref('doctors/' + id).set(data);
                     showNotification('ქირურგი დაემატა და გამოქვეყნდა');
                 }
+                setBusy(btn, false);   // restore the button label before resetting the form
                 resetDoctorForm();
                 loadDoctors();
             } catch (err) {
+                setBusy(btn, false);
                 showNotification('შენახვა ვერ მოხერხდა: ' + err.message, 'error');
             }
-            setBusy(btn, false);
         }
 
         // ----- one-time import of the doctors that used to be hard-coded in the HTML -----
