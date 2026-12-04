@@ -100,25 +100,44 @@ function loadApprovedDoctors() {
   if (document.getElementById('gp-doc-styles')) return;
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600&display=swap');
-    .card-doctor .body.gp-doc-body { padding: 18px 20px 20px; text-align: left; min-height: 150px; }
-    .card-doctor .gp-doc-name {
-      margin: 0 0 6px; font-size: 1.15rem; line-height: 1.3; letter-spacing: .3px;
+    /* Every card the same size: same photo shape, same text area height */
+    .card-doctor .header img {
+      width: 100% !important; height: auto !important; aspect-ratio: 1 / 1.05;
+      object-fit: cover; object-position: center top; display: block;
     }
-    .card-doctor .gp-doc-spec {
-      margin: 0 0 14px; font-family: 'Noto Sans Georgian', sans-serif; font-size: .85rem;
-      font-weight: 600; line-height: 1.4; color: #00b4f0;
+    .card-doctor .body.gp-doc-body {
+      padding: 18px 20px 20px !important; text-align: left !important;
+      height: 225px; overflow: hidden; box-sizing: border-box;
     }
-    .card-doctor .gp-doc-info {
-      border-top: 1px solid rgba(128,128,128,.25); padding-top: 12px;
-      display: flex; flex-direction: column; gap: 8px;
+    .card-doctor .gp-clamp-2 {
+      display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .card-doctor .gp-doc-row {
-      display: flex; align-items: flex-start; gap: 10px;
-      font-family: 'Noto Sans Georgian', sans-serif; font-size: .85rem; font-weight: 400;
-      line-height: 1.45; color: inherit; opacity: .8; text-decoration: none;
+    .card-doctor .gp-doc-row span { min-width: 0; }
+    .card-doctor .body.gp-doc-body p.gp-doc-name { margin: 0 0 6px !important; font-size: 1.15rem !important;
+      line-height: 1.3 !important; letter-spacing: .3px;
     }
-    .card-doctor a.gp-doc-row:hover { opacity: 1; color: #00b4f0; text-decoration: none; }
-    .card-doctor .gp-doc-row svg { flex-shrink: 0; width: 15px; height: 15px; margin-top: 2px; color: #00b4f0; }
+    .card-doctor .body.gp-doc-body p.gp-doc-spec { margin: 0 0 14px !important;
+      font-family: 'Noto Sans Georgian', sans-serif !important; font-size: .85rem !important;
+      font-weight: 600 !important; line-height: 1.4 !important; color: #00b4f0 !important;
+      text-transform: none !important; letter-spacing: 0 !important;
+    }
+    .card-doctor .body.gp-doc-body .gp-doc-info {
+      border-top: 1px solid rgba(128,128,128,.25); padding-top: 12px; margin: 0;
+      display: flex !important; flex-direction: column; gap: 8px;
+    }
+    .card-doctor .body.gp-doc-body .gp-doc-row,
+    .card-doctor .body.gp-doc-body .gp-doc-row span {
+      font-family: 'Noto Sans Georgian', sans-serif !important; font-size: .85rem !important;
+      font-weight: 400 !important; line-height: 1.45 !important; text-transform: none !important;
+      letter-spacing: 0 !important; text-decoration: none !important;
+    }
+    .card-doctor .body.gp-doc-body .gp-doc-row {
+      display: flex !important; align-items: flex-start; gap: 10px; color: inherit; opacity: .8;
+    }
+    .card-doctor .body.gp-doc-body a.gp-doc-row:hover { opacity: 1; color: #00b4f0; }
+    .card-doctor .body.gp-doc-body .gp-doc-row svg {
+      flex-shrink: 0; width: 15px !important; height: 15px !important; margin-top: 2px; color: #00b4f0;
+    }
   `;
   const style = document.createElement('style');
   style.id = 'gp-doc-styles';
@@ -143,14 +162,14 @@ function doctorCardHtml(d, opts) {
         </div>
       </div>
       <div class="body gp-doc-body">
-        <p class="gp-doc-name">${escapeHtml(d.name)}</p>
-        ${d.specialty ? `<p class="gp-doc-spec">${escapeHtml(d.specialty)}</p>` : ''}
+        <p class="gp-doc-name gp-clamp-2">${escapeHtml(d.name)}</p>
+        ${d.specialty ? `<p class="gp-doc-spec gp-clamp-2">${escapeHtml(d.specialty)}</p>` : ''}
         ${(d.phone || d.clinic) ? `
         <div class="gp-doc-info">
           ${d.phone ? (tel
               ? `<a class="gp-doc-row" href="${tel}">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></a>`
               : `<div class="gp-doc-row">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></div>`) : ''}
-          ${d.clinic ? `<div class="gp-doc-row">${ICON_PIN}<span>${escapeHtml(d.clinic)}</span></div>` : ''}
+          ${d.clinic ? `<div class="gp-doc-row" title="${escapeHtml(d.clinic)}">${ICON_PIN}<span class="gp-clamp-2">${escapeHtml(d.clinic)}</span></div>` : ''}
         </div>` : ''}
       </div>
     </div>`;
