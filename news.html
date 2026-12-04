@@ -26,6 +26,8 @@
     .news-article h2 { font-size: 1.9rem; line-height: 1.35; margin-bottom: 10px; }
     .news-date { color: #8a94a6; font-size: .95rem; margin-bottom: 24px; }
     .news-text { font-size: 1.1rem; line-height: 1.9; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+    .news-text a { color: #009fd9; text-decoration: underline; word-break: break-all; }
+    .news-text a:hover { opacity: .8; }
     .back-link { display: inline-block; margin-bottom: 20px; font-weight: 600; color: #009fd9; text-decoration: none; }
     .back-link:hover { text-decoration: none; opacity: .8; }
     @media (max-width: 576px) { .news-article .inner { padding: 24px 20px 28px; } .news-article h2 { font-size: 1.5rem; } }
@@ -161,6 +163,17 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="assets/js/geopras.js?v=20261203b"></script>
   <script>
+    // Turns web addresses in the (already escaped) text into clickable links
+    function linkify(safeHtml) {
+      return safeHtml.replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, function (url) {
+        let trail = '';
+        // don't swallow punctuation that ends a sentence, e.g. "see www.x.com."
+        while (/[.,;:!?)\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+        const href = /^https?:/i.test(url) ? url : 'https://' + url;
+        return '<a href="' + href + '" target="_blank" rel="noopener">' + url + '</a>' + trail;
+      });
+    }
+
     (function () {
       const box = document.getElementById('news-container');
       const id = new URLSearchParams(location.search).get('id');
@@ -184,7 +197,7 @@
             <div class="inner">
               ${title ? `<h2 translate="no">${escapeHtml(title)}</h2>` : ''}
               ${date ? `<div class="news-date">${escapeHtml(date)}</div>` : ''}
-              <div class="news-text" translate="no">${escapeHtml(text)}</div>
+              <div class="news-text" translate="no">${linkify(escapeHtml(text))}</div>
             </div>
           </article>`;
       }).catch(err => {
