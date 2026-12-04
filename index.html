@@ -19,6 +19,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* News cards on the home page: always the same size, whatever the text length */
+    #posts > .news-col { display: flex; }
+    #posts .card-blog { display: flex; flex-direction: column; width: 100%; height: 100%; }
+    #posts .card-blog .header .post-thumb img { width: 100%; height: 220px; object-fit: cover; display: block; }
+    #posts .card-blog .body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    #posts .card-blog .post-title {
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      line-height: 1.4; height: calc(1.4em * 3); margin-bottom: 12px; word-break: break-word;
+    }
+  </style>
 </head>
 
 <body>
@@ -136,6 +147,7 @@
 
           <p class="message-text">
            ჩვენი საზოგადოება წარმოადგენს პროფესიული ერთობის, უწყვეტი განვითარების და პაციენტზე ზრუნვის უმაღლესი სტანდარტების სიმბოლოს. პლასტიკურ და რეკონსტრუქციულ ქირურგიას საქართველოში აქვს მდიდარი ტრადიცია და  მომავალი — დაფუძნებული მეცნიერებაზე, ოსტატობაზე და ზრუნვაზე.
+          </p>
 
           <p class="message-text">
            GEOPRAS-ის მიზანია განათლების ხელშეწყობა, ეთიკური და უსაფრთხო პრაქტიკის განვითარება, საერთაშორისო თანამშრომლობის გაღრმავება და ახალგაზრდა ქირურგების პროფესიული წინსვლის მხარდაჭერა. ჩვენი ერთობლივი ძალისხმევით შეგვიძლია ავამაღლოთ პროფესიის პრესტიჟი და უზრუნველვყოთ პაციენტებისთვის უსაფრთხო და სასურველი შედეგები.
@@ -226,7 +238,7 @@
 
       <hr>
 
-      <p id="copyright">Copyright &copy; 2026 <a href="https://treliazori.com" target="_blank">Treliazori</a>. All right reserved</p>
+      <p id="copyright">Copyright &copy; 2026 <a href="https://treliazori.com" target="_blank">Treliazori</a>. All rights reserved</p>
     </div>
   </footer>
 
@@ -262,11 +274,13 @@
       const latest = Object.entries(data).reverse().slice(0, 3);
       postsDiv.innerHTML = latest.map(([key, v]) => {
         const title = v.title || v.text || '';
+        // "ახალი" badge only for posts from the last 5 days
+        const isNew = v.createdAt && (Date.now() - v.createdAt) < 5 * 24 * 60 * 60 * 1000;
         return `
-          <div class="col-lg-4 py-2">
+          <div class="col-lg-4 col-md-6 py-2 news-col">
             <div class="card-blog">
               <div class="header">
-                <div class="post-category"><a href="news.html?id=${encodeURIComponent(key)}">ახალი</a></div>
+                ${isNew ? `<div class="post-category"><a href="news.html?id=${encodeURIComponent(key)}">ახალი</a></div>` : ''}
                 <a href="news.html?id=${encodeURIComponent(key)}" class="post-thumb">
                   <img src="${safeSrc(v.imageURL)}" alt="">
                 </a>
