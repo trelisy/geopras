@@ -771,7 +771,10 @@
 
             <div class="items-section">
                 <h3><i class="fas fa-check-circle"></i> საიტზე გამოქვეყნებული ქირურგები <span class="count" id="approved-count"></span></h3>
-                <p class="section-hint">რიგითობა ისრებით იცვლება — ასე გამოჩნდებიან მთავარ გვერდზე და ქირურგების გვერდზე.</p>
+                <p class="section-hint">ახალი ქირურგი ავტომატურად ჩაჯდება ანბანურ ადგილას გვარის მიხედვით. რიგითობა ისრებითაც შეიძლება შეცვალოთ.</p>
+                <button class="small-btn" style="margin-bottom:16px" onclick="sortAllBySurname()">
+                    <i class="fas fa-sort-alpha-down"></i> ყველას დალაგება გვარით
+                </button>
                 <div id="import-box" class="import-box" style="display:none">
                     <p><strong>ბაზაში ქირურგები ჯერ არ არის.</strong> ძველ საიტზე ხელით ჩაწერილი 18 ქირურგის გადმოტანა ერთი ღილაკით შეიძლება (ფოტოებით).</p>
                     <button class="upload-btn" style="margin-top:12px" onclick="importLegacyDoctors()">
@@ -799,7 +802,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="assets/js/geopras.js"></script>
+    <script src="assets/js/geopras.js?v=20261203b"></script>
     <script>
         // ==================== AUTH GUARD ====================
         // Only the admin e-mail (ADMIN_EMAILS in geopras.js, verified) gets in.
@@ -811,7 +814,11 @@
             document.body.style.visibility = 'visible';
             const start = location.hash === '#doctors' ? 'doctors' : 'news';
             switchTab(start);
-            loadDoctors(); // keeps the pending badge up to date
+            // Live updates: new applications (and any change) show up without refreshing
+            let t = null;
+            const refresh = () => { clearTimeout(t); t = setTimeout(loadDoctors, 400); };
+            db.ref('doctors').on('value', refresh);
+            db.ref('doctorPrivate').on('value', refresh);
         });
 
         function logout() {
@@ -1020,14 +1027,58 @@
             return orders.length ? Math.max(...orders) + 1 : 0;
         }
 
+        // ----- alphabetical order by surname (last word of the name) -----
+        function surnameKey(name) {
+            const parts = String(name || '').trim().split(/\s+/);
+            const last = parts.length > 1 ? parts[parts.length - 1] : (parts[0] || '');
+            return last + ' ' + parts.slice(0, -1).join(' ');
+        }
+        function compareBySurname(a, b) {
+            return surnameKey(a).localeCompare(surnameKey(b), 'ka');
+        }
+        function approvedInOrder(excludeId) {
+            return sortDoctors(Object.entries(doctorsCache)
+                .filter(([did, d]) => d.status === 'approved' && did !== excludeId)
+                .map(([did, d]) => Object.assign({ id: did }, d)));
+        }
+        // Finds where a doctor belongs alphabetically in the current list and shifts the others.
+        // Manual changes made with the arrows are kept; only the new one is slotted in.
+        function alphabeticalSlot(id, name) {
+            const list = approvedInOrder(id);
+            // goes right after the last doctor whose surname comes before it
+            let pos = 0;
+            list.forEach((d, idx) => { if (compareBySurname(d.name, name) <= 0) pos = idx + 1; });
+            const updates = {};
+            list.forEach((d, idx) => {
+                const o = idx < pos ? idx : idx + 1;
+                if (d.order !== o) updates[`doctors/${d.id}/order`] = o;
+            });
+            return { order: pos, updates };
+        }
+
+        async function sortAllBySurname() {
+            if (!confirm('დალაგდეს ყველა გამოქვეყნებული ქირურგი ანბანურად, გვარის მიხედვით?')) return;
+            const list = approvedInOrder(null).sort((a, b) => compareBySurname(a.name, b.name));
+            const updates = {};
+            list.forEach((d, idx) => { updates[`doctors/${d.id}/order`] = idx; });
+            try {
+                await db.ref().update(updates);
+                showNotification('დალაგდა გვარის მიხედვით');
+                loadDoctors();
+            } catch (err) {
+                showNotification('შეცდომა: ' + err.message, 'error');
+            }
+        }
+
         async function approveDoctor(id) {
             try {
-                await db.ref('doctors/' + id).update({
-                    status: 'approved',
-                    order: nextOrder(),
-                    approvedAt: firebase.database.ServerValue.TIMESTAMP,
-                    reviewNote: null
-                });
+                const slot = alphabeticalSlot(id, (doctorsCache[id] || {}).name);
+                const updates = slot.updates;
+                updates[`doctors/${id}/status`] = 'approved';
+                updates[`doctors/${id}/order`] = slot.order;
+                updates[`doctors/${id}/approvedAt`] = firebase.database.ServerValue.TIMESTAMP;
+                updates[`doctors/${id}/reviewNote`] = null;
+                await db.ref().update(updates);
                 showNotification('დამტკიცდა — ქირურგი უკვე ჩანს საიტზე');
                 await loadDoctors();
             } catch (err) {
@@ -1160,14 +1211,17 @@
                     await db.ref('doctors/' + id).update(data);
                     showNotification('ცვლილებები შენახულია');
                 } else {
+                    const slot = alphabeticalSlot(id, name);
                     Object.assign(data, {
                         status: 'approved',
                         source: 'admin',
-                        order: nextOrder(),
+                        order: slot.order,
                         createdAt: firebase.database.ServerValue.TIMESTAMP,
                         approvedAt: firebase.database.ServerValue.TIMESTAMP
                     });
-                    await db.ref('doctors/' + id).set(data);
+                    const updates = slot.updates;
+                    updates['doctors/' + id] = data;
+                    await db.ref().update(updates);
                     showNotification('ქირურგი დაემატა და გამოქვეყნდა');
                 }
                 setBusy(btn, false);   // restore the button label before resetting the form
