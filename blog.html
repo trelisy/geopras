@@ -225,7 +225,7 @@ body, html {
 
       <hr>
 
-   <p id="copyright">Copyright &copy; 2026 <a href="#" target="_blank">Treliazori</a>. All right reserved</p>
+   <p id="copyright">Copyright &copy; 2026 <a href="https://treliazori.com" target="_blank" rel="noopener">Treliazori</a>. All rights reserved</p>
     </div>
   </footer>
 
@@ -280,12 +280,15 @@ body, html {
         var title = (value.title && value.title.length) ? value.title : ((value.text && value.text.length) ? value.text.substring(0, 70) : 'Untitled');
         var excerpt = (value.text && value.text.length) ? (value.text.length > 120 ? value.text.slice(0,117) + '...' : value.text) : '';
 
+        // "ახალი" badge only for posts from the last 5 days
+        var isNew = value.createdAt && (Date.now() - value.createdAt) < 5 * 24 * 60 * 60 * 1000;
+
         // build card element
         var card = document.createElement('article');
         card.className = 'news-card card-blog';
         card.innerHTML = `
           <div class="header">
-            <div class="post-category"><a href="#">ახალი</a></div>
+            ${isNew ? `<div class="post-category"><a href="news.html?id=${encodeURIComponent(key)}">ახალი</a></div>` : ''}
             <a href="news.html?id=${encodeURIComponent(key)}" class="post-thumb">
               <img src="${imageURL}" alt="">
             </a>
