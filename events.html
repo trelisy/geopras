@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <meta name="copyright" content="MACode ID, https://macodeid.com/">
   <title>ღონისძიებები - GeoPRAS</title>
   
   <link rel="stylesheet" href="assets/css/bpg-banner-caps.css">
@@ -19,23 +18,77 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
   <style>
-    .news-article { background: #fff; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,.08); overflow: hidden; }
-    .news-article img.cover { width: 100%; max-height: 520px; object-fit: cover; display: block; }
-    .news-article .inner { padding: 36px 40px 40px; }
-    .news-article h2 { font-size: 1.9rem; line-height: 1.35; margin-bottom: 10px; }
-    .news-date { color: #8a94a6; font-size: .95rem; margin-bottom: 24px; }
-    .news-text { font-size: 1.1rem; line-height: 1.9; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
-    .news-text a { color: #009fd9; text-decoration: underline; word-break: break-all; }
-    .news-text a:hover { opacity: .8; }
-    .back-link { display: inline-block; margin-bottom: 20px; font-weight: 600; color: #009fd9; text-decoration: none; }
-    .back-link:hover { text-decoration: none; opacity: .8; }
-    @media (max-width: 576px) { .news-article .inner { padding: 24px 20px 28px; } .news-article h2 { font-size: 1.5rem; } }
+    .event-card {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      margin-bottom: 30px;
+      height: 100%;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .event-card:hover {
+      color: inherit;
+      text-decoration: none;
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+    
+    .event-image {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+    }
+    
+    .event-content {
+      padding: 25px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    
+    .event-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--geopras-secondary);
+      margin-bottom: 20px;
+      font-family: var(--font-heading);
+      line-height: 1.4;
+    }
+    
+    .read-more {
+      color: #009fd9;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+      margin-top: auto;
+    }
+    
+    .event-card:hover .read-more {
+      gap: 12px;
+      text-decoration: none;
+    }
+    
+    .no-events {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--geopras-text-light);
+      font-size: 1.2rem;
+    }
   </style>
 </head>
 
 <body>
-
   <!-- Back to top button -->
   <div class="back-to-top"></div>
 
@@ -66,7 +119,7 @@
                 განათლება
               </a>
               <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                <a class="dropdown-item" href="events.html">ღონისძიებები</a>
+                <a class="dropdown-item active" href="events.html">ღონისძიებები</a>
                 <a class="dropdown-item" href="articles.html">სტატიები</a>
               </div>
             </li>
@@ -90,7 +143,8 @@
         <nav aria-label="Breadcrumb">
           <ol class="breadcrumb breadcrumb-dark bg-transparent justify-content-center py-0 mb-2">
             <li class="breadcrumb-item"><a href="index.html">მთავარი</a></li>
-            <li class="breadcrumb-item"><a href="events.html">ღონისძიებები</a></li>
+            <li class="breadcrumb-item"><a href="#">განათლება</a></li>
+            <li class="breadcrumb-item active" aria-current="page">ღონისძიებები</li>
           </ol>
         </nav>
         <h1 class="hero-title">ღონისძიებები</h1>
@@ -98,15 +152,11 @@
     </div>
   </div>
 
+  <!-- Events Section -->
   <div class="page-section">
     <div class="container">
-      <div class="row justify-content-center">
-        <div class="col-lg-9">
-          <a href="events.html" class="back-link">← ყველა ღონისძიება</a>
-          <div id="news-container">
-            <p class="text-center text-grey py-5">იტვირთება...</p>
-          </div>
-        </div>
+      <div id="events-container" class="row">
+        <!-- Events will be loaded here dynamically -->
       </div>
     </div>
   </div>
@@ -121,6 +171,7 @@
             <li><a href="about.html">ჩვენს შესახებ</a></li>
             <li><a href="doctors.html">ქირურგები</a></li>
             <li><a href="events.html">ღონისძიებები</a></li>
+            <li><a href="articles.html">სტატიები</a></li>
           </ul>
         </div>
         <div class="col-sm-6 col-lg-3 py-3">
@@ -132,8 +183,8 @@
         </div>
         <div class="col-sm-6 col-lg-3 py-3">
           <h5>კონტაქტი</h5>
+         
           <a href="mailto:info@geopras.org" class="footer-link">info@geopras.org</a>
-
 
           <h5 class="mt-3">სოციალური მედია</h5>
           <div class="footer-sosmed mt-3">
@@ -158,55 +209,67 @@
   <script src="assets/vendor/owl-carousel/js/owl.carousel.min.js"></script>
   <script src="assets/vendor/wow/wow.min.js"></script>
   <script src="assets/js/theme.js"></script>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="assets/js/geopras.js?v=20261218a"></script>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/7.14.2/firebase.js"></script>
   <script>
-    // Turns web addresses in the (already escaped) text into clickable links
-    function linkify(safeHtml) {
-      return safeHtml.replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, function (url) {
-        let trail = '';
-        // don't swallow punctuation that ends a sentence, e.g. "see www.x.com."
-        while (/[.,;:!?)\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
-        const href = /^https?:/i.test(url) ? url : 'https://' + url;
-        return '<a href="' + href + '" target="_blank" rel="noopener">' + url + '</a>' + trail;
+    const firebaseConfig = {
+      apiKey: "AIzaSyBpfkkOznjSvyyaEWNsG00huwlA8ObY6j8",
+      authDomain: "chat-80d74.firebaseapp.com",
+      databaseURL: "https://chat-80d74-default-rtdb.firebaseio.com",
+      projectId: "chat-80d74",
+      storageBucket: "chat-80d74.appspot.com",
+      messagingSenderId: "1085559718603",
+      appId: "1:1085559718603:web:c7a9a7f26b1535d080514e"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    // Load events from Firebase
+    function loadEvents() {
+      firebase.database().ref('events/').once('value').then(function(snapshot) {
+        const eventsContainer = document.getElementById('events-container');
+        const data = snapshot.val();
+        
+        if (!data) {
+          eventsContainer.innerHTML = '<div class="col-12"><div class="no-events">ჯერჯერობით ღონისძიებები არ არის</div></div>';
+          return;
+        }
+        
+        // Newest first; every card opens its own page (event.html), same as the news
+        eventsContainer.innerHTML = Object.entries(data).reverse().map(([key, value]) => {
+          const title = value.title || 'ღონისძიება';
+          return `
+            <div class="col-lg-4 col-md-6 mb-4">
+              <a class="event-card" href="event.html?id=${encodeURIComponent(key)}">
+                <img src="${escapeHtml(value.imageURL)}" alt="" class="event-image">
+                <div class="event-content">
+                  <h3 class="event-title" translate="no">${escapeHtml(title)}</h3>
+                  <span class="read-more">ვრცლად <span>→</span></span>
+                </div>
+              </a>
+            </div>`;
+        }).join('');
       });
     }
 
-    (function () {
-      const box = document.getElementById('news-container');
-      const id = new URLSearchParams(location.search).get('id');
-      const notFound = () => {
-        box.innerHTML = '<p class="text-center text-grey py-5">ღონისძიება ვერ მოიძებნა.</p>';
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
       };
-      if (!id || !/^[\w-]+$/.test(id)) { notFound(); return; }
+      return String(text == null ? '' : text).replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
 
-      db.ref('events/' + id).once('value').then(snap => {
-        const v = snap.val();
-        if (!v) { notFound(); return; }
-        const title = v.title || '';
-        const text = v.text || '';
-        const date = v.createdAt
-          ? new Date(v.createdAt).toLocaleDateString('ka-GE', { year: 'numeric', month: 'long', day: 'numeric' })
-          : '';
-        document.title = (title || 'ღონისძიებები') + ' - GeoPRAS';
-        box.innerHTML = `
-          <article class="news-article">
-            ${v.imageURL ? `<img class="cover" src="${safeSrc(v.imageURL)}" alt="">` : ''}
-            <div class="inner">
-              ${title ? `<h2 translate="no">${escapeHtml(title)}</h2>` : ''}
-              ${date ? `<div class="news-date">${escapeHtml(date)}</div>` : ''}
-              <div class="news-text" translate="no">${linkify(escapeHtml(text))}</div>
-            </div>
-          </article>`;
-      }).catch(err => {
-        console.error(err);
-        box.innerHTML = '<p class="text-center text-grey py-5">ჩატვირთვა ვერ მოხერხდა. სცადეთ გვერდის განახლება.</p>';
-      });
-    })();
+    // Load events when page loads
+    window.onload = function() {
+      loadEvents();
+    }
   </script>
+  
   <script src="assets/js/i18n.js?v=20261218a"></script>
-
 </body>
 </html>
