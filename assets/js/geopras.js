@@ -37,6 +37,12 @@ function telHref(phone) {
   return digits ? 'tel:' + digits : '';
 }
 
+// Returns a clean address, or '' if it isn't one
+function cleanEmail(email) {
+  const e = String(email || '').trim();
+  return /^[^\s@<>"',;:?&]+@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&]+$/.test(e) ? e : '';
+}
+
 function whatsappHref(phone) {
   let d = String(phone || '').replace(/\D/g, '');
   if (!d) return '';
@@ -107,12 +113,13 @@ function loadApprovedDoctors() {
     }
     .card-doctor .body.gp-doc-body {
       padding: 18px 20px 20px !important; text-align: left !important;
-      height: 225px; overflow: hidden; box-sizing: border-box;
+      height: 258px; overflow: hidden; box-sizing: border-box;
     }
     .card-doctor .gp-clamp-2 {
       display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
     .card-doctor .gp-doc-row span { min-width: 0; }
+    .card-doctor .gp-doc-row span.gp-one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card-doctor .body.gp-doc-body p.gp-doc-name { margin: 0 0 6px !important; font-size: 1.15rem !important;
       line-height: 1.3 !important; letter-spacing: .3px;
     }
@@ -146,11 +153,13 @@ function loadApprovedDoctors() {
 })();
 
 const ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+const ICON_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/></svg>';
 const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
 function doctorCardHtml(d, opts) {
   opts = opts || {};
   const tel = telHref(d.phone);
+  const email = cleanEmail(d.email);
   const wa = opts.whatsapp ? whatsappHref(d.phone) : '';
   return `
     <div class="card-doctor">
@@ -164,11 +173,12 @@ function doctorCardHtml(d, opts) {
       <div class="body gp-doc-body">
         <p class="gp-doc-name gp-clamp-2">${escapeHtml(d.name)}</p>
         ${d.specialty ? `<p class="gp-doc-spec gp-clamp-2">${escapeHtml(d.specialty)}</p>` : ''}
-        ${(d.phone || d.clinic) ? `
+        ${(d.phone || email || d.clinic) ? `
         <div class="gp-doc-info">
           ${d.phone ? (tel
               ? `<a class="gp-doc-row" href="${tel}">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></a>`
               : `<div class="gp-doc-row">${ICON_PHONE}<span>${escapeHtml(d.phone)}</span></div>`) : ''}
+          ${email ? `<a class="gp-doc-row" href="mailto:${escapeHtml(email)}" title="${escapeHtml(email)}" translate="no">${ICON_MAIL}<span class="gp-one-line">${escapeHtml(email)}</span></a>` : ''}
           ${d.clinic ? `<div class="gp-doc-row" title="${escapeHtml(d.clinic)}">${ICON_PIN}<span class="gp-clamp-2">${escapeHtml(d.clinic)}</span></div>` : ''}
         </div>` : ''}
       </div>
@@ -285,10 +295,18 @@ async function saveOwnDoctorProfile(user, fields, photoFile, certFiles, onProgre
     await ref.update(data);
   }
 
+  // Public contact e-mail (shown on the surgeon's card). Saved separately, so an
+  // application is never lost if the database rules don't know this field yet.
+  let emailSaved = true;
+  if (fields.email !== undefined) {
+    try { await ref.child('email').set(cleanEmail(fields.email) || null); }
+    catch (err) { emailSaved = false; console.error('email not saved:', err); }
+  }
+
   const privRef = db.ref('doctorPrivate/' + uid);
   const priv = (await privRef.once('value')).val() || {};
   const certificates = (priv.certificates || []).concat(newCerts);
   await privRef.update({ email: user.email, certificates });
 
-  return { isNew };
+  return { isNew, emailSaved };
 }
