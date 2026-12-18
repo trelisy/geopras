@@ -478,7 +478,7 @@
         .count { color: #a0aec0; font-weight: 500; font-size: 16px; }
         .section-hint { color: #718096; font-size: 14px; margin: -10px 0 16px; }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .form-row { grid-template-columns: minmax(0, 1fr); } }
         .cancel-btn {
             width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; border: 2px solid #e2e8f0;
             background: #fff; color: #4a5568; font-weight: 600; cursor: pointer;
@@ -507,7 +507,7 @@
         .doctor-row img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #f7fafc; flex-shrink: 0; }
         .doctor-row .info { flex: 1; min-width: 0; }
         .doctor-row .info strong { display: block; color: #2d3748; }
-        .doctor-row .info span { font-size: 13px; color: #718096; }
+        .doctor-row .info span { font-size: 13px; color: #718096; overflow-wrap: anywhere; }
         .doctor-row .pos { color: #a0aec0; font-weight: 600; width: 26px; text-align: center; }
         .doctor-row .actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
         .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #ebf4ff; color: #5a67d8; margin-left: 6px; }
@@ -516,6 +516,29 @@
             .doctor-row { flex-wrap: wrap; }
             .doctor-row .actions { width: 100%; justify-content: flex-start; }
         }
+
+        /* ===== Mail window ===== */
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .small-btn.primary { background: #667eea; color: #fff; }
+        .small-btn.primary:hover { background: #5a67d8; }
+        .no-mail { color: #dd6b20 !important; }
+        .mail-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(26, 32, 44, .55); z-index: 900;
+            align-items: flex-start; justify-content: center; padding: 30px 16px; overflow-y: auto;
+        }
+        .mail-overlay.open { display: flex; }
+        .mail-window { background: #fff; border-radius: 16px; width: 100%; max-width: 680px; padding: 26px 28px; }
+        .mail-window h3 { font-size: 20px; color: #2d3748; display: flex; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+        .mail-close { border: none; background: none; font-size: 22px; color: #a0aec0; cursor: pointer; }
+        .mail-to { border: 2px solid #e2e8f0; border-radius: 10px; max-height: 190px; overflow-y: auto; padding: 6px 12px; }
+        .mail-to label { display: flex; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; color: #2d3748; cursor: pointer; }
+        .mail-to label span { color: #718096; overflow-wrap: anywhere; }
+        .mail-to .bad { color: #e53e3e; }
+        .mail-to .ok { color: #38a169; }
+        .mail-note { font-size: 13px; color: #718096; line-height: 1.6; margin-top: 8px; }
+        .mail-window .form-textarea { min-height: 220px; }
+        .mail-window details { margin-top: 18px; font-size: 14px; color: #4a5568; }
+        .mail-window summary { cursor: pointer; font-weight: 600; }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -530,7 +553,11 @@
             }
 
             .items-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .tab-content, .upload-section {
+                padding: 20px 16px;
             }
 
             .tab-btn {
@@ -743,6 +770,11 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="form-label">ელ-ფოსტა (გამოჩნდება საიტზე)</label>
+                        <input type="email" id="doctor-email" class="form-input" placeholder="name@example.com">
+                        <div class="mail-note" id="doctor-email-note"></div>
+                    </div>
+                    <div class="form-group">
                         <label class="form-label">ფოტო</label>
                         <div class="file-input-wrapper">
                             <input type="file" id="doctor-image" accept="image/*" onchange="updateFileName(this, 'doctor-file-name')">
@@ -772,9 +804,15 @@
             <div class="items-section">
                 <h3><i class="fas fa-check-circle"></i> საიტზე გამოქვეყნებული ქირურგები <span class="count" id="approved-count"></span></h3>
                 <p class="section-hint">ახალი ქირურგი ავტომატურად ჩაჯდება ანბანურ ადგილას გვარის მიხედვით. რიგითობა ისრებითაც შეიძლება შეცვალოთ.</p>
-                <button class="small-btn" style="margin-bottom:16px" onclick="sortAllBySurname()">
-                    <i class="fas fa-sort-alpha-down"></i> ყველას დალაგება გვარით
-                </button>
+                <div class="toolbar">
+                    <button class="small-btn primary" onclick="openMailAll()">
+                        <i class="fas fa-paper-plane"></i> ყველასთვის მიწერა
+                    </button>
+                    <button class="small-btn" onclick="sortAllBySurname()">
+                        <i class="fas fa-sort-alpha-down"></i> ყველას დალაგება გვარით
+                    </button>
+                    <button class="small-btn" id="publish-emails-btn" onclick="publishEmails()" style="display:none"></button>
+                </div>
                 <div id="import-box" class="import-box" style="display:none">
                     <p><strong>ბაზაში ქირურგები ჯერ არ არის.</strong> ძველ საიტზე ხელით ჩაწერილი 18 ქირურგის გადმოტანა ერთი ღილაკით შეიძლება (ფოტოებით).</p>
                     <button class="upload-btn" style="margin-top:12px" onclick="importLegacyDoctors()">
@@ -792,6 +830,35 @@
 
     </div>
 
+    <!-- Mail window (only here in the console, never on the public site) -->
+    <div class="mail-overlay" id="mail-overlay">
+        <div class="mail-window" role="dialog" aria-modal="true" aria-labelledby="mail-heading">
+            <h3><span id="mail-heading">წერილი</span><button class="mail-close" id="mail-close" onclick="closeMail()" aria-label="დახურვა">&times;</button></h3>
+            <div class="form-group">
+                <label class="form-label">ვის <span class="count" id="mail-count"></span></label>
+                <div class="mail-to" id="mail-to"></div>
+                <div class="mail-note no-mail" id="mail-missing"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="mail-subject">თემა</label>
+                <input type="text" id="mail-subject" class="form-input" maxlength="200">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="mail-body">წერილი</label>
+                <textarea id="mail-body" class="form-textarea"></textarea>
+                <div class="mail-note">{სახელი} ავტომატურად შეიცვლება თითოეული ქირურგის სახელით.</div>
+            </div>
+            <button type="button" class="upload-btn" id="mail-send" onclick="sendMail()"></button>
+            <div class="mail-note" id="mail-mode"></div>
+            <details id="mail-setup">
+                <summary>პირდაპირი გაგზავნის ჩართვა</summary>
+                <div class="mail-note">ჩასვით Google Apps Script-ის მისამართი (Web app URL). ინსტრუქცია: mail/Code.gs</div>
+                <input type="url" id="mail-url" class="form-input" style="margin-top:8px" placeholder="https://script.google.com/macros/s/.../exec">
+                <button type="button" class="small-btn" style="margin-top:8px" onclick="saveMailUrl()"><i class="fas fa-save"></i> შენახვა</button>
+            </details>
+        </div>
+    </div>
+
     <!-- Notification -->
     <div id="notification" class="notification">
         <i class="fas fa-check-circle"></i>
@@ -802,7 +869,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="assets/js/geopras.js?v=20261203b"></script>
+    <script src="assets/js/geopras.js?v=20261218a"></script>
     <script>
         // ==================== AUTH GUARD ====================
         // Only the admin e-mail (ADMIN_EMAILS in geopras.js, verified) gets in.
@@ -812,6 +879,7 @@
             if (!(await checkIsAdmin(user))) { location.href = 'profile.html'; return; }
             document.getElementById('admin-email').textContent = user.email;
             document.body.style.visibility = 'visible';
+            loadMailUrl();
             const start = location.hash === '#doctors' ? 'doctors' : 'news';
             switchTab(start);
             // Live updates: new applications (and any change) show up without refreshing
@@ -951,6 +1019,10 @@
             document.getElementById('pending-count').textContent = pending.length ? `(${pending.length})` : '';
             document.getElementById('approved-count').textContent = `(${approved.length})`;
             document.getElementById('rejected-count').textContent = rejected.length ? `(${rejected.length})` : '';
+            const unpublished = approved.filter(d => !cleanEmail(d.email) && doctorEmail(d.id));
+            const pubBtn = document.getElementById('publish-emails-btn');
+            pubBtn.style.display = unpublished.length ? '' : 'none';
+            pubBtn.innerHTML = `<i class="fas fa-at"></i> რეგისტრაციის ელ-ფოსტების გამოჩენა საიტზე (${unpublished.length})`;
             document.getElementById('import-box').style.display = all.length ? 'none' : '';
 
             renderApplicationCards('doctors-pending', pending, 'ახალი განაცხადები არ არის');
@@ -982,7 +1054,7 @@
                             ${d.specialty ? `<div><i class="fas fa-stethoscope"></i>${escapeHtml(d.specialty)}</div>` : ''}
                             ${d.phone ? `<div><i class="fas fa-phone"></i>${escapeHtml(d.phone)}</div>` : ''}
                             ${d.clinic ? `<div><i class="fas fa-hospital"></i>${escapeHtml(d.clinic)}</div>` : ''}
-                            ${priv.email ? `<div><i class="fas fa-envelope"></i>${escapeHtml(priv.email)}</div>` : ''}
+                            ${doctorEmail(d.id) ? `<div><i class="fas fa-envelope"></i>${escapeHtml(doctorEmail(d.id))}</div>` : ''}
                             ${d.createdAt ? `<div><i class="fas fa-clock"></i>${formatDate(d.createdAt)}</div>` : ''}
                             ${certs.map((c, i) => `<div><i class="fas fa-file-alt"></i><a href="#" onclick="openCertificate('${d.id}', ${i}); return false;">${escapeHtml(c.name)}</a></div>`).join('')}
                             ${!isPending && d.reviewNote ? `<div><i class="fas fa-comment"></i>${escapeHtml(d.reviewNote)}</div>` : ''}
@@ -993,7 +1065,7 @@
                                 ? `<button class="delete-btn" onclick="rejectDoctor('${d.id}')"><i class="fas fa-times"></i> უარყოფა</button>`
                                 : `<button class="delete-btn" onclick="deleteDoctor('${d.id}')"><i class="fas fa-trash-alt"></i> წაშლა</button>`}
                         </div>
-                        ${priv.email ? `<div class="btn-row" style="margin-top:8px"><button class="mail-btn" onclick="mailDoctor('${d.id}')"><i class="fas fa-envelope"></i> მიწერა</button></div>` : ''}
+                        ${doctorEmail(d.id) ? `<div class="btn-row" style="margin-top:8px"><button class="mail-btn" onclick="openMail(['${d.id}'])"><i class="fas fa-envelope"></i> მიწერა</button></div>` : ''}
                     </div>
                 </div>`;
             }).join('');
@@ -1009,8 +1081,10 @@
                     <div class="info">
                         <strong>${escapeHtml(d.name)}${d.source === 'self' ? '<span class="tag">რეგისტრირებული</span>' : ''}</strong>
                         <span>${escapeHtml([d.specialty, d.phone, d.clinic].filter(Boolean).join(' · '))}</span>
+                        <span class="${doctorEmail(d.id) ? '' : 'no-mail'}" style="display:block"><i class="fas fa-envelope"></i> ${escapeHtml(doctorEmail(d.id) || 'ელ-ფოსტა არ არის მითითებული')}${doctorEmail(d.id) && !cleanEmail(d.email) ? ' (საიტზე არ ჩანს)' : ''}</span>
                     </div>
                     <div class="actions">
+                        <button class="small-btn primary" title="${doctorEmail(d.id) ? 'მიწერა' : 'ჯერ დაამატეთ ელ-ფოსტა'}" ${doctorEmail(d.id) ? '' : 'disabled'} onclick="openMail(['${d.id}'])"><i class="fas fa-envelope"></i> მიწერა</button>
                         <button class="small-btn" title="ზემოთ" ${i === 0 ? 'disabled' : ''} onclick="moveDoctor('${d.id}', -1)"><i class="fas fa-arrow-up"></i></button>
                         <button class="small-btn" title="ქვემოთ" ${i === list.length - 1 ? 'disabled' : ''} onclick="moveDoctor('${d.id}', 1)"><i class="fas fa-arrow-down"></i></button>
                         <button class="small-btn" title="რედაქტირება" onclick="editDoctor('${d.id}')"><i class="fas fa-pen"></i></button>
@@ -1148,19 +1222,201 @@
             }
         }
 
-        // Opens the admin's own email app with a ready-made message
-        function mailDoctor(id, kind) {
-            const d = doctorsCache[id] || {};
-            const email = (privateCache[id] || {}).email;
-            if (!email) return;
-            let subject = 'GeoPRAS';
-            let body = `ძვირფასო ${d.name || ''},\n\n`;
-            if (kind === 'approved' || d.status === 'approved') {
-                subject = 'GeoPRAS — თქვენი რეგისტრაცია დამტკიცდა';
-                body += `თქვენი განაცხადი დამტკიცებულია და თქვენი პროფილი უკვე ჩანს GeoPRAS-ის საიტზე:\n${location.origin}/doctors.html\n\nპროფილის რედაქტირება შეგიძლიათ აქ: ${location.origin}/login.html\n\n`;
+        // ==================== E-MAIL ====================
+        // With mailUrl set (see mail/Code.gs) letters go out straight from this window,
+        // one separate letter per surgeon. Without it, the computer's mail app opens instead.
+        let mailUrl = '';
+        let mailSending = false;
+        let mailStatus = {};      // id → 'ok' | 'failed' | 'unknown'
+        let mailIds = [];
+        const NAME_TAG = /\{სახელი\}/g;
+
+        // The public address if there is one, otherwise the one used at registration
+        function doctorEmail(id) {
+            return cleanEmail((doctorsCache[id] || {}).email) || cleanEmail((privateCache[id] || {}).email);
+        }
+
+        async function loadMailUrl() {
+            try { mailUrl = (await db.ref('settings/mailUrl').once('value')).val() || ''; }
+            catch (err) { mailUrl = ''; }
+            updateMailMode();
+        }
+
+        async function saveMailUrl() {
+            const url = document.getElementById('mail-url').value.trim();
+            if (url && !/^https:\/\/script\.google\.com\/macros\/.+\/exec$/.test(url)) {
+                showNotification('მისამართი უნდა იწყებოდეს https://script.google.com/macros/ და მთავრდებოდეს /exec', 'error');
+                return;
             }
-            body += 'პატივისცემით,\nGeoPRAS';
-            location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            try {
+                await db.ref('settings/mailUrl').set(url || null);
+                mailUrl = url;
+                updateMailMode();
+                showNotification(url ? 'პირდაპირი გაგზავნა ჩართულია' : 'პირდაპირი გაგზავნა გამორთულია');
+            } catch (err) {
+                showNotification('ვერ შეინახა — Firebase-ში განაახლეთ Rules', 'error');
+            }
+        }
+
+        function updateMailMode() {
+            document.getElementById('mail-url').value = mailUrl;
+            document.getElementById('mail-mode').textContent = mailUrl
+                ? 'თითოეული ქირურგი მიიღებს ცალკე წერილს და ვერ დაინახავს სხვების მისამართებს.'
+                : 'პირდაპირი გაგზავნა ჯერ არ არის ჩართული: გაიხსნება თქვენი საფოსტო პროგრამა მზა წერილით.';
+            renderMailCount();
+        }
+
+        function openMailAll() {
+            const all = approvedInOrder(null);
+            openMail(all.filter(d => doctorEmail(d.id)).map(d => d.id), all.filter(d => !doctorEmail(d.id)));
+        }
+
+        function openMail(ids, missing) {
+            if (!ids.length) { showNotification('ელ-ფოსტა არცერთ ქირურგს არ აქვს მითითებული', 'error'); return; }
+            mailIds = ids;
+            mailStatus = {};
+            document.getElementById('mail-heading').textContent = ids.length === 1
+                ? 'წერილი: ' + (doctorsCache[ids[0]].name || '') : 'წერილი ყველა ქირურგს';
+            document.getElementById('mail-subject').value = '';
+            document.getElementById('mail-body').value = 'ძვირფასო {სახელი},\n\n\n\nპატივისცემით,\nGeoPRAS';
+            document.getElementById('mail-missing').textContent = missing && missing.length
+                ? 'ელ-ფოსტის გარეშე (ვერ მიიღებენ): ' + missing.map(d => d.name).join(', ') : '';
+            renderMailRecipients(new Set(ids));
+            document.getElementById('mail-overlay').classList.add('open');
+            document.getElementById('mail-subject').focus();
+        }
+
+        function closeMail() {
+            if (mailSending) return;
+            const body = document.getElementById('mail-body').value;
+            const sent = Object.values(mailStatus).some(s => s === 'ok');
+            const typed = document.getElementById('mail-subject').value.trim() || body !== 'ძვირფასო {სახელი},\n\n\n\nპატივისცემით,\nGeoPRAS';
+            if (typed && !sent && !confirm('დაიხუროს? დაწერილი ტექსტი წაიშლება.')) return;
+            document.getElementById('mail-overlay').classList.remove('open');
+        }
+
+        function renderMailRecipients(checked) {
+            const label = {
+                ok: '<b class="ok">გაიგზავნა</b>',
+                failed: '<b class="bad">ვერ გაიგზავნა</b>',
+                unknown: '<b class="bad">უცნობია, გაიგზავნა თუ არა</b>'
+            };
+            document.getElementById('mail-to').innerHTML = mailIds.map(id => `
+                <label><input type="checkbox" value="${escapeHtml(id)}" ${checked.has(id) ? 'checked' : ''} onchange="renderMailCount()">
+                ${escapeHtml((doctorsCache[id] || {}).name)} <span>${escapeHtml(doctorEmail(id))}</span> ${label[mailStatus[id]] || ''}</label>`).join('');
+            renderMailCount();
+        }
+
+        function checkedMailIds() {
+            return Array.from(document.querySelectorAll('#mail-to input:checked')).map(i => i.value);
+        }
+
+        function renderMailCount() {
+            const n = checkedMailIds().length;
+            document.getElementById('mail-count').textContent = `(${n})`;
+            if (mailSending) return;
+            document.getElementById('mail-send').innerHTML = mailUrl
+                ? `<i class="fas fa-paper-plane"></i> გაგზავნა (${n})`
+                : `<i class="fas fa-external-link-alt"></i> საფოსტო პროგრამაში გახსნა (${n})`;
+        }
+
+        // One entry per address: two surgeons sharing an address get one letter
+        function mailRecipients() {
+            const seen = new Map();
+            checkedMailIds().forEach(id => {
+                const email = doctorEmail(id);
+                if (!email) return;
+                const key = email.toLowerCase();
+                if (seen.has(key)) seen.get(key).ids.push(id);
+                else seen.set(key, { ids: [id], email, name: (doctorsCache[id] || {}).name || '' });
+            });
+            return Array.from(seen.values());
+        }
+
+        async function sendMail() {
+            if (mailSending) return;
+            const subject = document.getElementById('mail-subject').value.trim();
+            const body = document.getElementById('mail-body').value.trim();
+            const list = mailRecipients();
+            if (!list.length) { showNotification('აირჩიეთ მიმღები', 'error'); return; }
+            if (!subject || !body) { showNotification('შეავსეთ თემა და წერილი', 'error'); return; }
+            const personal = r => body.replace(NAME_TAG, () => r.ids.length > 1 ? 'კოლეგა' : r.name);
+
+            if (!mailUrl) { openMailApp(list, subject, list.length === 1 ? personal(list[0]) : body.replace(NAME_TAG, 'კოლეგა')); return; }
+            if (list.length > 1 && !confirm(`წერილი გაეგზავნება ${list.length} მისამართზე. გაიგზავნოს?`)) return;
+
+            mailSending = true;
+            const btn = document.getElementById('mail-send');
+            btn.disabled = true;
+            let error = '';
+            const BATCH = 5;
+            for (let i = 0; i < list.length && !error; i += BATCH) {
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> იგზავნება... ${i} / ${list.length}`;
+                const part = list.slice(i, i + BATCH);
+                try {
+                    const idToken = await auth.currentUser.getIdToken();
+                    // text/plain on purpose: Apps Script can't answer a CORS preflight
+                    const res = await fetch(mailUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({ idToken, subject, messages: part.map(r => ({ to: r.email, body: personal(r) })) })
+                    });
+                    const out = await res.json();
+                    if (!out.ok) { error = out.error || 'შეცდომა'; break; }   // nothing from this part was sent
+                    part.forEach((r, k) => {
+                        const one = out.results[k] || {};
+                        r.ids.forEach(id => { mailStatus[id] = one.ok ? 'ok' : 'failed'; });
+                        if (!one.ok) error = one.error || 'შეცდომა';
+                    });
+                } catch (err) {
+                    // no answer came back, so the letters may or may not have gone out
+                    part.forEach(r => r.ids.forEach(id => { mailStatus[id] = 'unknown'; }));
+                    error = 'პასუხი ვერ მივიღეთ. გადაამოწმეთ Gmail-ის „გაგზავნილებში“.';
+                }
+            }
+            mailSending = false;
+            btn.disabled = false;
+            const sent = list.filter(r => mailStatus[r.ids[0]] === 'ok').length;
+            // what is left ticked is exactly what is safe to send again
+            const retry = list.flatMap(r => r.ids).filter(id => !mailStatus[id] || mailStatus[id] === 'failed');
+            renderMailRecipients(new Set(retry));
+            if (error) showNotification(`გაიგზავნა ${sent} / ${list.length}. ${error}`, 'error');
+            else {
+                showNotification(`გაიგზავნა: ${sent}`);
+                document.getElementById('mail-overlay').classList.remove('open');
+            }
+        }
+
+        // Windows cuts mailto links at about 2000 characters and a Georgian letter takes 9,
+        // so a longer text is copied and only has to be pasted into the open letter.
+        async function openMailApp(list, subject, body) {
+            const to = list.length === 1 ? encodeURIComponent(list[0].email) : '';
+            const bcc = list.length > 1 ? 'bcc=' + list.map(r => encodeURIComponent(r.email)).join(',') + '&' : '';
+            const base = `mailto:${to}?${bcc}subject=${encodeURIComponent(subject)}`;
+            const full = base + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
+            if (full.length <= 1900) { location.href = full; return; }
+            try {
+                await navigator.clipboard.writeText(body);
+                showNotification('ტექსტი დაკოპირდა — ჩასვით გახსნილ წერილში (Ctrl+V)');
+            } catch (err) {
+                showNotification('ტექსტი გრძელია: დააკოპირეთ ხელით და ჩასვით წერილში', 'error');
+            }
+            location.href = base;
+        }
+
+        // Makes the registration addresses of published surgeons visible on their cards
+        async function publishEmails() {
+            const list = approvedInOrder(null).filter(d => !cleanEmail(d.email) && doctorEmail(d.id));
+            if (!list.length) return;
+            if (!confirm('საიტზე ყველასთვის გამოჩნდება ეს მისამართები:\n\n' + list.map(d => `${d.name}: ${doctorEmail(d.id)}`).join('\n'))) return;
+            const updates = {};
+            list.forEach(d => { updates[`doctors/${d.id}/email`] = doctorEmail(d.id); });
+            try {
+                await db.ref().update(updates);
+                showNotification('ელ-ფოსტები უკვე ჩანს საიტზე');
+                loadDoctors();
+            } catch (err) {
+                showNotification('ვერ შეინახა — Firebase-ში განაახლეთ Rules', 'error');
+            }
         }
 
         // ----- add / edit form -----
@@ -1172,6 +1428,9 @@
             document.getElementById('doctor-phone').value = d.phone || '';
             document.getElementById('doctor-specialty').value = d.specialty || '';
             document.getElementById('doctor-clinic').value = d.clinic || '';
+            document.getElementById('doctor-email').value = d.email || '';
+            const regEmail = cleanEmail((privateCache[id] || {}).email);
+            document.getElementById('doctor-email-note').textContent = regEmail ? 'რეგისტრაციის ელ-ფოსტა: ' + regEmail : '';
             document.getElementById('doctor-form-title').textContent = 'რედაქტირება: ' + (d.name || '');
             document.getElementById('doctor-save-label').textContent = 'ცვლილებების შენახვა';
             document.getElementById('doctor-cancel-btn').style.display = '';
@@ -1182,6 +1441,7 @@
             document.getElementById('doctor-form').reset();
             document.getElementById('doctor-edit-id').value = '';
             document.getElementById('doctor-file-name').textContent = '';
+            document.getElementById('doctor-email-note').textContent = '';
             document.getElementById('doctor-form-title').textContent = 'ქირურგის დამატება';
             document.getElementById('doctor-save-label').textContent = 'დამატება და გამოქვეყნება';
             document.getElementById('doctor-cancel-btn').style.display = 'none';
@@ -1192,6 +1452,9 @@
             const name = document.getElementById('doctor-name').value.trim();
             const image = document.getElementById('doctor-image').files[0];
             if (!name) { showNotification('ჩაწერეთ სახელი და გვარი', 'error'); return; }
+
+            const emailInput = document.getElementById('doctor-email').value.trim();
+            if (emailInput && !cleanEmail(emailInput)) { showNotification('ელ-ფოსტის ფორმატი არასწორია', 'error'); return; }
 
             const btn = document.getElementById('doctor-save-btn');
             setBusy(btn, true, 'ინახება...');
@@ -1223,6 +1486,11 @@
                     updates['doctors/' + id] = data;
                     await db.ref().update(updates);
                     showNotification('ქირურგი დაემატა და გამოქვეყნდა');
+                }
+                try {
+                    if (emailInput !== ((doctorsCache[id] || {}).email || '')) await db.ref(`doctors/${id}/email`).set(emailInput || null);
+                } catch (err) {
+                    showNotification('ყველაფერი შენახულია ელ-ფოსტის გარდა — Firebase-ში განაახლეთ Rules', 'error');
                 }
                 setBusy(btn, false);   // restore the button label before resetting the form
                 resetDoctorForm();
