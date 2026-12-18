@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     .news-article { background: #fff; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,.08); overflow: hidden; }
-    .news-article img.cover { width: 100%; max-height: 520px; object-fit: cover; display: block; }
+    .news-article img.cover { width: 100%; height: auto; max-height: 85vh; object-fit: contain; background: #f1f4f7; display: block; }
     .news-article .inner { padding: 36px 40px 40px; }
     .news-article h2 { font-size: 1.9rem; line-height: 1.35; margin-bottom: 10px; }
     .news-date { color: #8a94a6; font-size: .95rem; margin-bottom: 24px; }
@@ -161,7 +161,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="assets/js/geopras.js?v=20261203b"></script>
+  <script src="assets/js/geopras.js?v=20261218a"></script>
   <script>
     // Turns web addresses in the (already escaped) text into clickable links
     function linkify(safeHtml) {
@@ -206,7 +206,7 @@
       });
     })();
   </script>
-  <script src="assets/js/i18n.js?v=20261203b"></script>
+  <script src="assets/js/i18n.js?v=20261218a"></script>
 
 </body>
 </html>
