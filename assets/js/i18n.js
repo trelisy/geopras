@@ -82,6 +82,12 @@
     'ვრცლად →': 'Read more →',
     'სიახლეები - GeoPRAS': 'News - GeoPRAS',
     '← ყველა სიახლე': '← All news',
+    '← ყველა ღონისძიება': '← All events',
+    'ღონისძიება ვერ მოიძებნა.': 'Event not found.',
+    'საკონტაქტო ელ-ფოსტა': 'Contact email',
+    'გამოჩნდება საიტზე. თუ არ გსურთ, დატოვეთ ცარიელი.': 'Shown on the website. Leave empty if you prefer not to.',
+    'გამოჩნდება საიტზე, თქვენს პროფილთან ერთად': 'Shown on the website with your profile',
+    'მონაცემები შენახულია, მაგრამ ელ-ფოსტა ვერ შეინახა.': 'Saved, but the email could not be saved.',
     'სიახლე ვერ მოიძებნა.': 'News item not found.',
     'სიახლეები ჯერ არ არის.': 'No news yet.',
 
