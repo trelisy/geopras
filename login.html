@@ -94,6 +94,7 @@
 
         <label for="reg-email">ელ-ფოსტა <span class="req">*</span></label>
         <input type="email" id="reg-email" autocomplete="email" required>
+        <div class="small">გამოჩნდება საიტზე, თქვენს პროფილთან ერთად</div>
 
         <label for="reg-password">პაროლი <span class="req">*</span></label>
         <input type="password" id="reg-password" autocomplete="new-password" minlength="6" required>
@@ -126,7 +127,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="assets/js/geopras.js?v=20261203b"></script>
+  <script src="assets/js/geopras.js?v=20261218a"></script>
   <script>
     let registering = false;
 
@@ -207,8 +208,8 @@
       e.preventDefault();
       const btn = document.getElementById('reg-btn');
       const v = id => document.getElementById(id).value.trim();
-      const fields = { name: v('reg-name'), phone: v('reg-phone'), specialty: v('reg-specialty'), clinic: v('reg-clinic') };
-      const email = v('reg-email');
+      const fields = { name: v('reg-name'), phone: v('reg-phone'), specialty: v('reg-specialty'), clinic: v('reg-clinic'), email: v('reg-email') };
+      const email = fields.email;
       const password = document.getElementById('reg-password').value;
       const photo = document.getElementById('reg-photo').files[0];
       const certs = Array.from(document.getElementById('reg-cert').files);
@@ -253,6 +254,6 @@
       }
     });
   </script>
-  <script src="assets/js/i18n.js?v=20261203a"></script>
+  <script src="assets/js/i18n.js?v=20261218a"></script>
 </body>
 </html>
