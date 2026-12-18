@@ -27,13 +27,15 @@
       box-shadow: 0 5px 25px rgba(0,0,0,0.1);
       transition: all 0.3s ease;
       margin-bottom: 30px;
-      cursor: pointer;
       height: 100%;
+      color: inherit;
       display: flex;
       flex-direction: column;
     }
     
     .event-card:hover {
+      color: inherit;
+      text-decoration: none;
       transform: translateY(-5px);
       box-shadow: 0 15px 40px rgba(0,0,0,0.15);
     }
@@ -62,7 +64,7 @@
     }
     
     .read-more {
-      color: var(--geopras-primary);
+      color: #009fd9;
       font-weight: 600;
       text-decoration: none;
       display: inline-flex;
@@ -72,59 +74,9 @@
       margin-top: auto;
     }
     
-    .read-more:hover {
+    .event-card:hover .read-more {
       gap: 12px;
       text-decoration: none;
-    }
-    
-    /* Modal Styles */
-    .modal-content {
-      border-radius: 20px;
-      border: none;
-    }
-    
-    .modal-header {
-      background: linear-gradient(135deg, var(--geopras-primary) 0%, #007ab8 100%);
-      color: white;
-      border-radius: 20px 20px 0 0;
-      padding: 25px 30px;
-    }
-    
-    .modal-title {
-      font-family: var(--font-heading);
-      font-size: 1.8rem;
-      font-weight: 600;
-    }
-    
-    .modal-body {
-      padding: 30px;
-    }
-    
-    .modal-image {
-      width: 100%;
-      border-radius: 15px;
-      margin-bottom: 25px;
-    }
-    
-    .modal-text {
-      font-size: 1.1rem;
-      line-height: 1.9;
-      color: var(--geopras-text);
-      text-align: justify;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      overflow-wrap: break-word;
-    }
-    
-    .close {
-      color: white;
-      opacity: 1;
-      text-shadow: none;
-      font-size: 2rem;
-    }
-    
-    .close:hover {
-      color: var(--geopras-accent);
     }
     
     .no-events {
@@ -209,23 +161,6 @@
     </div>
   </div>
 
-  <!-- Event Detail Modal -->
-  <div class="modal fade" id="eventModal" tabindex="-1" role="dialog" aria-labelledby="eventModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="eventModalLabel">Event Title</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-        <div class="modal-body" id="eventModalBody">
-          <!-- Event details will be loaded here -->
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Footer -->
   <footer class="page-footer">
     <div class="container">
@@ -300,42 +235,21 @@
           return;
         }
         
-        eventsContainer.innerHTML = '';
-        
-        for (let [key, value] of Object.entries(data)) {
+        // Newest first; every card opens its own page (event.html), same as the news
+        eventsContainer.innerHTML = Object.entries(data).reverse().map(([key, value]) => {
           const title = value.title || 'ღონისძიება';
-          const text = value.text || '';
-          
-          eventsContainer.innerHTML += `
+          return `
             <div class="col-lg-4 col-md-6 mb-4">
-              <div class="event-card" onclick="showEventDetail('${escapeHtml(title)}', '${escapeHtml(text)}', '${value.imageURL}')">
-                <img src="${value.imageURL}" alt="Event" class="event-image">
+              <a class="event-card" href="event.html?id=${encodeURIComponent(key)}">
+                <img src="${escapeHtml(value.imageURL)}" alt="" class="event-image">
                 <div class="event-content">
-                  <h3 class="event-title">${escapeHtml(title)}</h3>
-                  <a href="#" class="read-more" onclick="event.stopPropagation(); showEventDetail('${escapeHtml(title)}', '${escapeHtml(text)}', '${value.imageURL}');">
-                    ვრცლად <span>→</span>
-                  </a>
+                  <h3 class="event-title" translate="no">${escapeHtml(title)}</h3>
+                  <span class="read-more">ვრცლად <span>→</span></span>
                 </div>
-              </div>
-            </div>
-          `;
-        }
+              </a>
+            </div>`;
+        }).join('');
       });
-    }
-
-    // Show event detail in modal
-    function showEventDetail(title, text, imageURL) {
-      const modalBody = document.getElementById('eventModalBody');
-      const modalTitle = document.getElementById('eventModalLabel');
-      
-      modalTitle.textContent = title;
-      
-      modalBody.innerHTML = `
-        <img src="${imageURL}" alt="Event" class="modal-image">
-        <p class="modal-text">${text.replace(/\n/g, '<br>')}</p>
-      `;
-      
-      $('#eventModal').modal('show');
     }
 
     // Escape HTML to prevent XSS
@@ -347,7 +261,7 @@
         '"': '&quot;',
         "'": '&#039;'
       };
-      return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+      return String(text == null ? '' : text).replace(/[&<>"']/g, function(m) { return map[m]; });
     }
 
     // Load events when page loads
@@ -356,6 +270,6 @@
     }
   </script>
   
-  <script src="assets/js/i18n.js?v=20261203a"></script>
+  <script src="assets/js/i18n.js?v=20261218a"></script>
 </body>
 </html>
